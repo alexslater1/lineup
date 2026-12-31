@@ -3,6 +3,7 @@ import type { Gig, GigArtist, GigStatus, LeftOut, Listings } from "../gig.ts";
 import { matchKey } from "../../src/lib/names.ts";
 import { spotifyIdIn } from "../../src/lib/spotify.ts";
 import { TRIBUTE, whyNotAGig } from "../notGigs.ts";
+import { sharesArtist } from "../sameGig.ts";
 import { actsInTitle } from "../title.ts";
 
 const EVENTS_URL = "https://app.ticketmaster.com/discovery/v2/events.json";
@@ -243,7 +244,7 @@ function mergeRepeats(gigs: Gig[], leftOut: LeftOut[]): Listings {
       (a.sourceId < b.sourceId ? -1 : 1),
   );
   for (const gig of bestFirst) {
-    if (kept.some((other) => isSameGig(gig, other))) {
+    if (kept.some((other) => isRepeat(gig, other))) {
       const { night, title } = gig;
       const reason = TICKET_EXTRA.test(title) ? "ticket extra" : "listed twice";
       repeats.push({ night, title, reason });
@@ -257,8 +258,6 @@ function mergeRepeats(gigs: Gig[], leftOut: LeftOut[]): Listings {
   };
 }
 
-function isSameGig(a: Gig, b: Gig): boolean {
-  if (a.night !== b.night) return false;
-  const names = new Set(a.artists.map(({ name }) => matchKey(name)));
-  return b.artists.some(({ name }) => names.has(matchKey(name)));
+function isRepeat(a: Gig, b: Gig): boolean {
+  return a.night === b.night && sharesArtist(a, b);
 }

@@ -1,5 +1,7 @@
 import type { Gig } from "./gig.ts";
+import { BY_HAND } from "../src/lib/gigEntry.ts";
 import { matchKey } from "../src/lib/names.ts";
+import { pairGigs } from "./sameGig.ts";
 import type { ArtistPage } from "./spotify.ts";
 import type { Venue } from "./venues.ts";
 
@@ -77,16 +79,18 @@ export async function claimDailyRead(
 
 /**
  * Replaces a venue's gigs with what its source lists now. A gig listed before
- * stays the same row. Any no longer listed are removed, or kept as they were if
- * they're marked. Those added by hand are left alone. Needs to run in a
+ * stays the same row, even if its listing is a new one. Any no longer listed
+ * are removed, or kept as they were if they're marked. Those added by hand are
+ * left alone, and a listing for one of them isn't saved. Needs to run in a
  * transaction, so visitors never see a venue half saved.
  */
 export async function saveGigs(
   query: Query,
   venueId: string,
   source: string,
-  gigs: Gig[],
+  listings: Gig[],
 ): Promise<void> {
+  const gigs = await matchToSaved(query, venueId, source, listings);
   const listed = JSON.stringify(gigs);
   await query(
     `update lineup.gigs set listed = false
@@ -130,6 +134,92 @@ export async function saveGigs(
   await query("update lineup.venues set last_read_at = now() where id = $1", [
     venueId,
   ]);
+}
+
+interface SavedGig {
+  id: string;
+  source: string;
+  sourceId: string;
+  night: string;
+  startsAt: Date | null;
+  title: string;
+  isMarked: boolean;
+  artists: { name: string }[];
+}
+
+/**
+ * Gives a new listing the row of the gig it's for, if that gig's own listing
+ * has gone, so its mark and address stay with it. Returns the listings to save,
+ * without those for a gig that was added by hand.
+ */
+async function matchToSaved(
+  query: Query,
+  venueId: string,
+  source: string,
+  listings: Gig[],
+): Promise<Gig[]> {
+  const saved = await savedGigs(query, venueId, source, listings);
+  const rows = new Map<Gig, SavedGig>();
+  for (const listing of listings) {
+    const row = saved.find(
+      (gig) => gig.source === source && gig.sourceId === listing.sourceId,
+    );
+    if (row) rows.set(listing, row);
+  }
+
+  const stillListed = new Set(rows.values());
+  const takenOver = pairGigs(
+    listings.filter((listing) => !rows.has(listing)),
+    saved.filter((gig) => gig.source !== BY_HAND && !stillListed.has(gig)),
+  );
+  for (const [listing, row] of takenOver) {
+    await query(
+      "update lineup.gigs set source = $2, source_id = $3 where id = $1",
+      [row.id, source, listing.sourceId],
+    );
+    rows.set(listing, row);
+  }
+
+  const byHand = pairGigs(
+    listings,
+    saved.filter((gig) => gig.source === BY_HAND),
+  );
+  // Leaving out a marked one would make it look as if it had been taken down
+  return listings.filter(
+    (listing) => !byHand.has(listing) || rows.get(listing)?.isMarked,
+  );
+}
+
+/**
+ * The venue's saved gigs, and any these listings had at another venue. Marked
+ * ones come first, so they're first to be matched when two fit equally well.
+ */
+async function savedGigs(
+  query: Query,
+  venueId: string,
+  source: string,
+  listings: Gig[],
+): Promise<SavedGig[]> {
+  const gigs = await query(
+    `select gigs.id::text, source, source_id as "sourceId", night::text,
+        starts_at as "startsAt", title, lineup.is_marked(gigs.id) as "isMarked",
+        coalesce(
+          (
+            select jsonb_agg(jsonb_build_object('name', name) order by position)
+            from lineup.gig_artists
+            join lineup.artists on artists.id = artist_id
+            where gig_id = gigs.id
+          ),
+          '[]'
+        ) as artists
+      from lineup.gigs
+      where venue_id = $1 or (source = $2 and source_id in (
+        select jsonb_array_elements_text($3::text::jsonb)
+      ))
+      order by "isMarked" desc, gigs.id`,
+    [venueId, source, JSON.stringify(listings.map(({ sourceId }) => sourceId))],
+  );
+  return gigs as SavedGig[];
 }
 
 /** Adds new artists, and any links a listing gives for the ones already saved. */

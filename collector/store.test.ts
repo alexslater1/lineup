@@ -76,6 +76,14 @@ const markGig = (sourceId: string) =>
       select id, 'going' from lineup.gigs where source_id = '${sourceId}'`,
   );
 
+const isMarked = async (sourceId: string) => {
+  const [saved] = await query(
+    "select lineup.is_marked(id) as marked from lineup.gigs where source_id = $1",
+    [sourceId],
+  );
+  return (saved as { marked: boolean }).marked;
+};
+
 const addByHand = (sourceId: string, venueId: string, night = "2027-03-05") =>
   asOwner(
     `select lineup.save_gig('${JSON.stringify({
@@ -185,6 +193,122 @@ describe("saveGigs", () => {
     await asOwner("delete from lineup.gig_marks");
     await saveAtHall();
     expect(await savedGigs()).toEqual([]);
+  });
+
+  it("gives a gig's row to its new listing, with its mark", async () => {
+    await saveAtHall(gig("a"));
+    await markGig("a");
+    const [before] = (await savedGigs()) as { id: number }[];
+    const relisted = gig("b", {
+      startsAt: "2027-03-05T20:00:00Z",
+      title: "Pale Kites + Night Bus",
+      artists: [act("Pale Kites"), act("Night Bus")],
+    });
+    await saveAtHall(relisted);
+    expect(await savedGigs()).toEqual([
+      { ...before, source_id: "b", listed: true },
+    ]);
+    expect(await savedBills()).toEqual([
+      { source_id: "b", bill: "Pale Kites, Night Bus" },
+    ]);
+    expect(await isMarked("b")).toBe(true);
+  });
+
+  it("keeps a mark when the venue changes source, and back again", async () => {
+    await saveAtHall(gig("a"));
+    await markGig("a");
+    const [before] = (await savedGigs()) as { id: number }[];
+    await saveGigs(query, HALL.id, "hall-site", [gig("1")]);
+    expect(await savedGigs()).toMatchObject([
+      { id: before.id, source_id: "1", listed: true },
+    ]);
+    await saveAtHall(gig("a"));
+    expect(await savedGigs()).toEqual([before]);
+  });
+
+  it("finds the marked gig when its listing had already gone", async () => {
+    await saveAtHall(gig("a"));
+    await markGig("a");
+    await saveAtHall();
+    await saveAtHall(gig("b"));
+    expect(await savedGigs()).toMatchObject([{ source_id: "b", listed: true }]);
+    expect(await isMarked("b")).toBe(true);
+  });
+
+  it("doesn't take a gig's row while its own listing is still there", async () => {
+    await saveAtHall(gig("a"));
+    await markGig("a");
+    await saveAtHall(gig("b"), gig("a"));
+    expect(await savedGigs()).toMatchObject([
+      { source_id: "a" },
+      { source_id: "b" },
+    ]);
+    expect(await isMarked("a")).toBe(true);
+    expect(await isMarked("b")).toBe(false);
+  });
+
+  it("doesn't swap two shows in one night when both get new listings", async () => {
+    const early = { startsAt: "2027-03-05T17:00:00Z" };
+    const late = { startsAt: "2027-03-05T19:30:00Z" };
+    await saveAtHall(gig("a", early), gig("b", late));
+    await markGig("b");
+    await saveAtHall(gig("c", late), gig("d", early));
+    expect(await savedGigs()).toMatchObject([
+      { source_id: "c" },
+      { source_id: "d" },
+    ]);
+    expect(await isMarked("c")).toBe(true);
+    expect(await isMarked("d")).toBe(false);
+  });
+
+  it("prefers the marked one of two rows for the same gig", async () => {
+    await saveAtHall(gig("a"), gig("b"));
+    await markGig("b");
+    await saveAtHall(gig("c"));
+    expect(await savedGigs()).toMatchObject([{ source_id: "c" }]);
+    expect(await isMarked("c")).toBe(true);
+  });
+
+  it("follows a listing to another venue without taking a row there", async () => {
+    await saveAtHall(gig("a"));
+    await saveGigs(query, ATTIC.id, "ticketmaster", [gig("b")]);
+    await markGig("a");
+    await saveGigs(query, ATTIC.id, "ticketmaster", [gig("a")]);
+    expect(await savedGigs()).toMatchObject([
+      { venue_id: "attic", source_id: "a" },
+    ]);
+    expect(await isMarked("a")).toBe(true);
+  });
+
+  it("doesn't save a listing for a gig added by hand", async () => {
+    await saveAtHall(gig("a", { artists: [act("Zoe Lark")] }));
+    await addByHand("x", HALL.id);
+    const listings = [
+      gig("a", { artists: [act("Zoe Lark"), act("Night Bus")] }),
+      gig("b"),
+    ];
+    await saveAtHall(...listings);
+    await saveAtHall(...listings);
+    expect(await savedGigs()).toMatchObject([
+      { source_id: "b" },
+      { source_id: "x" },
+    ]);
+    expect(await savedBills()).toEqual([
+      { source_id: "b", bill: "Pale Kites" },
+      { source_id: "x", bill: "Zoe Lark" },
+    ]);
+  });
+
+  it("keeps a marked listing even if the gig was added by hand too", async () => {
+    const listing = gig("a", { artists: [act("Zoe Lark")] });
+    await saveAtHall(listing);
+    await markGig("a");
+    await addByHand("x", HALL.id);
+    await saveAtHall(listing);
+    expect(await savedGigs()).toMatchObject([
+      { source_id: "a", listed: true },
+      { source_id: "x", listed: true },
+    ]);
   });
 
   it("leaves gigs added by hand alone, past ones included", async () => {

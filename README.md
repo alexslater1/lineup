@@ -28,9 +28,11 @@ I can also mark a gig as interested or going. The week shows which ones are mark
 
 These marks are private. The nightly job removes a gig once it has passed or is no longer listed, but the database keeps it if it's marked. Visitors can't see a kept gig or its line-up, as it being there would show that it's marked. An interested gig leaves the calendar once its night is over. One marked going is kept in a list of past gigs waiting for the diary, linked from the top of the week, until I can confirm I went. A marked gig that disappears from its source before its night says that it's no longer listed.
 
+If a listing is replaced by a new one, the gig keeps its mark. The job treats two listings as the same gig if they're at the same venue on the same night with an artist in common, unless they start more than three hours apart. If it can't tell, it keeps both.
+
 ## Adding gigs
 
-Some gigs aren't on Ticketmaster or DICE. When I'm logged in, "Add a gig" above the week takes a venue, date and artists, with the time, price and ticket link if they're known. Everyone can see these gigs. I can edit or delete them from the open gig, and the nightly job leaves them alone. If a source lists the same gig later, it shows twice.
+Some gigs aren't on Ticketmaster or DICE. When I'm logged in, "Add a gig" above the week takes a venue, date and artists, with the time, price and ticket link if they're known. Everyone can see these gigs. I can edit or delete them from the open gig, and the nightly job leaves them alone. If Ticketmaster or DICE lists the same gig, only mine is shown.
 
 ## Log in
 
