@@ -18,6 +18,8 @@ interface VenueDetails {
 export interface TicketmasterVenue extends VenueDetails {
   /** Ticketmaster lists some venues more than once, or each room separately. */
   ticketmasterIds: string[];
+  /** Its own site, for a venue with gigs that Ticketmaster doesn't have. */
+  readSite?: () => Promise<Listings>;
 }
 
 /** A venue with DICE's widget on its listings page, and DICE's name for it. */
@@ -39,6 +41,7 @@ export const VENUES: Venue[] = [
     name: "The 100 Club",
     listingsUrl: "https://www.the100club.co.uk/events/",
     ticketmasterIds: ["KovZpZAnkn1A"],
+    readSite: () => pages.readVenuePage(pages.HUNDRED_CLUB),
   },
   {
     id: "229",
@@ -74,6 +77,7 @@ export const VENUES: Venue[] = [
     name: "Barfly",
     listingsUrl: "https://www.barflycamden.com/whatson",
     ticketmasterIds: ["KovZ9177aoV"],
+    readSite: () => pages.readVenuePage(pages.BARFLY),
   },
   {
     id: "betsey-trotwood",
@@ -229,6 +233,7 @@ export const VENUES: Venue[] = [
     name: "The Garage",
     listingsUrl: "https://www.thegarage.london/live/",
     ticketmasterIds: ["KovZ9177Akf"],
+    readSite: () => pages.readVenuePage(pages.GARAGE),
   },
   {
     id: "george-tavern",
@@ -243,6 +248,7 @@ export const VENUES: Venue[] = [
     name: "The Grace",
     listingsUrl: "https://www.thegrace.london/whats-on/",
     ticketmasterIds: ["KovZ917A2JV"],
+    readSite: () => pages.readVenuePage(pages.GRACE),
   },
   {
     id: "hackney-church",
@@ -298,6 +304,7 @@ export const VENUES: Venue[] = [
     name: "KOKO",
     listingsUrl: "https://www.koko.co.uk/whats-on",
     ticketmasterIds: ["KovZ91777W7"],
+    readSite: () => pages.readVenuePage(pages.KOKO),
   },
   {
     id: "lexington",
@@ -334,6 +341,7 @@ export const VENUES: Venue[] = [
     name: "New Cross Inn",
     listingsUrl: "https://www.newcrossinn.com/gigs/",
     ticketmasterIds: ["KovZpZAt6AEA"],
+    readSite: () => pages.readVenuePage(pages.NEW_CROSS_INN),
   },
   {
     id: "new-river-studios",
@@ -391,6 +399,7 @@ export const VENUES: Venue[] = [
     name: "Oslo",
     listingsUrl: "https://www.oslohackney.com/events/",
     ticketmasterIds: ["KovZ9177nv0", "KovZpZAl61dA"],
+    readSite: () => pages.readVenuePage(pages.OSLO),
   },
   {
     id: "outernet",
@@ -439,6 +448,7 @@ export const VENUES: Venue[] = [
     name: "Scala",
     listingsUrl: "https://scala.co.uk/all-events-list/",
     ticketmasterIds: ["KovZ91776r0"],
+    readSite: () => pages.readVenuePage(pages.SCALA),
   },
   {
     id: "sebright-arms",
@@ -508,6 +518,7 @@ export const VENUES: Venue[] = [
     name: "Union Chapel",
     listingsUrl: "https://unionchapel.org.uk/venue/whats-on",
     ticketmasterIds: ["KovZ9177ko0"],
+    readSite: () => pages.readVenuePage(pages.UNION_CHAPEL),
   },
   {
     id: "victoria",

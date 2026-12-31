@@ -501,6 +501,151 @@ describe("venue pages", () => {
     expect(pages.CAFE_OTO.nextPage?.(load(html))).toBe("?page=2");
   });
 
+  it("goes by KOKO's own name for its club nights", () => {
+    const tile = (venue: string, title: string) => `
+      <div class="EventTile-module-scss-module__3x__component">
+        <a href="/events/kites">
+          <div class="EventTile-module-scss-module__3x__venue">${venue}</div>
+          <div class="EventTile-module-scss-module__3x__title">${title}</div>
+          <div class="EventTile-module-scss-module__3x__date">Fri 05 Mar</div>
+        </a>
+      </div>`;
+    const listings = read(
+      pages.KOKO,
+      tile("KOKO", "Pale Kites &amp; Friends") +
+        tile("Electronic Nights", "Moth"),
+    );
+    expect(billsIn(listings)).toEqual([["Pale Kites"]]);
+    expect(listings.gigs[0]).toMatchObject({
+      sourceId: "/events/kites",
+      night: "2027-03-05",
+      startsAt: null,
+      ticketUrl: "https://www.koko.co.uk/events/kites",
+    });
+    expect(reasonsIn(listings)).toEqual(["club night"]);
+  });
+
+  it("reads Scala's support acts, and its club nights by colour", () => {
+    const item = (colour: string, title: string, subtitle: string) => `
+      <li class="tb-event-item-a">
+        <div class="tb-event-textbox-a" style="background: ${colour}">
+          <p class="date-a">Friday 5th March 2027</p>
+          <h2><a href="https://scala.co.uk/events/kites/">${title}</a></h2>
+          <h3 class="tb-event-subtitle-a">${subtitle}</h3>
+          <div class="left-morebox"><a href="https://example.com/">Buy</a></div>
+        </div>
+        <p class="time-a">7:00 pm until 6:00 am | From £19.04</p>
+      </li>`;
+    const listings = read(
+      pages.SCALA,
+      item("#D3506E", "Pale Kites [LIVE]", "Plus Moth and Tin Lark") +
+        item("#6B94DE", "Loud Night", ""),
+    );
+    expect(billsIn(listings)).toEqual([["Pale Kites", "Moth", "Tin Lark"]]);
+    expect(listings.gigs[0]).toMatchObject({
+      startsAt: "2027-03-05T19:00:00.000Z",
+      priceFrom: 1904,
+      ticketUrl: "https://example.com/",
+    });
+    expect(reasonsIn(listings)).toEqual(["club night"]);
+  });
+
+  it("leaves out Union Chapel's tours and comedy", () => {
+    const card = (title: string) => `
+      <div class="group">
+        <h2>${title}</h2><p>Fri, 5 Mar 2027</p>
+        <a href="https://example.com/" class="btn btn-primary">Book Now</a>
+        <a href="/venue/whats-on/kites" class="btn btn-outline-dark">More</a>
+      </div>`;
+    const listings = read(
+      pages.UNION_CHAPEL,
+      card("Pale Kites Together, Acoustic (Extra Show Added)") +
+        card("Guided Tour | March 2027") +
+        card("Live At The Chapel with Zoe Lark"),
+    );
+    expect(billsIn(listings)).toEqual([["Pale Kites"]]);
+    expect(reasonsIn(listings)).toEqual(["not music", "not music"]);
+  });
+
+  it("reads New Cross Inn's titles and times", () => {
+    const { gigs } = read(
+      pages.NEW_CROSS_INN,
+      `<ul><li>
+        <a href="https://example.com/events/kites">
+          <h3 class="nci-event-name">Pale Kites</h3>
+        </a>
+        <dl><dd>05 Mar 2027 @ 18:00</dd></dl>
+      </li></ul>`,
+    );
+    expect(gigs[0]).toMatchObject({
+      sourceId: "/events/kites",
+      startsAt: "2027-03-05T18:00:00.000Z",
+    });
+  });
+
+  it("reads Barfly's gigs, but not its club nights or the pub's events", () => {
+    const card = (list: string, label: string, title: string) => `
+      <div class="${list}"><div class="barfly--event--card--wrapper">
+        <a href="/whats-on/kites" class="barfly--event--card--image--wrapper"></a>
+        <div class="barfly--event--card--title">${title}</div>
+        <div class="barfly--event--card--date">March 5, 2027</div>
+        <div class="event--category--identifier">${label}</div>
+      </div></div>`;
+    const listings = read(
+      pages.BARFLY,
+      card("collection-list", "LIVE", "Pale Kites & more") +
+        card("collection-list", "", "Moth + More") +
+        card("collection-list", "CLUB", "Loud Night") +
+        card("collection-list-4", "", "Sunday Lunch"),
+    );
+    expect(billsIn(listings)).toEqual([["Pale Kites"], ["Moth"]]);
+    expect(reasonsIn(listings)).toEqual(["club night"]);
+  });
+
+  it("reads The 100 Club's bands, not its festivals", () => {
+    const html = `
+      <div class="event-post"><a href="https://example.com/f/7" class="wrap">
+        <h2>Resolution 2027: Pale Kites + Moth + DJ Tin Lark</h2>
+        <p class="date"><span>Fri</span> 5 March 2027</p>
+        <p class="time">7.30pm - 11pm</p>
+        <p class="price">£16 adv + bf</p>
+      </a></div>
+      <p class="next-posts"><a href="https://example.com/page/2/">More</a></p>`;
+    const listings = read(pages.HUNDRED_CLUB, html);
+    expect(billsIn(listings)).toEqual([["Pale Kites", "Moth"]]);
+    expect(listings.gigs[0]).toMatchObject({
+      sourceId: "2027-03-05 Pale Kites + Moth",
+      startsAt: "2027-03-05T19:30:00.000Z",
+      priceFrom: 1600,
+      ticketUrl: "https://example.com/f/7",
+    });
+    expect(pages.HUNDRED_CLUB.nextPage?.(load(html))).toBe(
+      "https://example.com/page/2/",
+    );
+  });
+
+  it("reads The Grace, and leaves out Oslo's club nights", () => {
+    const card = (title: string) => `
+      <div class="guide__grid-col">
+        <h6 class="card__strip-heading">Live</h6>
+        <h6 class="card__strip-heading">Fri.05.Mar.27</h6>
+        <a href="https://www.thegrace.london/gigs/kites/" class="card__heading">
+          ${title}
+        </a>
+        <p class="card__description">Support: Moth +Tin Lark</p>
+        <a href="https://example.com/" class="js-gig-guide-tickets">Tickets</a>
+      </div>`;
+    const grace = read(pages.GRACE, card("Pale Kites"));
+    expect(billsIn(grace)).toEqual([["Pale Kites", "Moth", "Tin Lark"]]);
+    expect(grace.gigs[0]).toMatchObject({
+      sourceId: "/gigs/kites/",
+      night: "2027-03-05",
+      ticketUrl: "https://example.com/",
+    });
+    const oslo = read(pages.OSLO, card("Loud Night [Club]"));
+    expect(reasonsIn(oslo)).toEqual(["club night"]);
+  });
+
   it("uses the listings page when a ticket link is mistyped", () => {
     const { gigs } = read(
       pages.SPICE_OF_LIFE,

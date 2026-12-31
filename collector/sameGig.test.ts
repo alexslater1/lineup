@@ -57,6 +57,24 @@ describe("isSameGig", () => {
     expect(isSameGig(unnamed, show("19:00", "Pale Kites"))).toBe(false);
   });
 
+  it("matches an act that one side cuts short", () => {
+    const short = show("19:00", "Zoe Lark & The Moths + Tin Lark", [
+      "Zoe Lark",
+    ]);
+    const full = show("19:00", "Zoe Lark & The Moths", [
+      "Zoe Lark & The Moths",
+      "Tin Lark",
+    ]);
+    expect(isSameGig(short, full)).toBe(true);
+    expect(isSameGig(full, short)).toBe(true);
+  });
+
+  it("matches the same title when only the support is named", () => {
+    const support = show("19:00", "Pale Kites", ["Night Bus", "Moth"]);
+    expect(isSameGig(support, show("19:00", "PALE KITES"))).toBe(true);
+    expect(isSameGig(support, show("23:00", "Pale Kites"))).toBe(false);
+  });
+
   it("keeps artists with nearly the same name apart", () => {
     const kites = show("19:00", "Pale Kites");
     expect(isSameGig(kites, show("19:00", "Pale Kite"))).toBe(false);

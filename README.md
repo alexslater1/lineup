@@ -8,7 +8,7 @@ The site is at [alexslater1.github.io/lineup](https://alexslater1.github.io/line
 
 Picking a gig opens it, with each artist's Spotify player or a link to search for them. Full songs need you to be logged in to Spotify in that browser, otherwise it plays short clips. Nothing loads from Spotify until you press Listen.
 
-A job on GitHub saves the listings to a database every night, and the site reads them from there. They come from Ticketmaster's [Discovery API](https://developer.ticketmaster.com/products-and-docs/apis/discovery-api/v2/) for 38 venues, from [DICE](https://dice.fm/) for six, from [The List](https://list.co.uk/) for five, and from the venue's own site for another 30. DICE and The List gave permission for this project to read those venues once a day, and so did The Windmill and The Half Moon for their own sites, so please ask them before doing the same. The job leaves out tribute acts, club nights, DJ sets, comedy and repeats. If it's unclear, the gig is kept. The venues are in `collector/venues.ts`.
+A job on GitHub saves the listings to a database every night, and the site reads them from there. They come from Ticketmaster's [Discovery API](https://developer.ticketmaster.com/products-and-docs/apis/discovery-api/v2/) for 38 venues, from [DICE](https://dice.fm/) for six, from [The List](https://list.co.uk/) for five, and from the venue's own site for another 30. DICE and The List gave permission for this project to read those venues once a day, and so did The Windmill and The Half Moon for their own sites, so please ask them before doing the same. Ticketmaster lacks many of the gigs at nine of its venues, such as KOKO and The 100 Club, so the job reads their own sites too and adds the ones that are missing. It leaves out tribute acts, club nights, DJ sets, comedy and repeats. If it's unclear, the gig is kept. The venues are in `collector/venues.ts`.
 
 A venue's own site is read at most once a day, slowly, and only where its `robots.txt` allows it. These sites give the time doors open, and they often list everyone playing in the title or description, so some line-ups are worked out from those and can be wrong.
 
@@ -32,7 +32,7 @@ I can also mark a gig as interested or going. The week shows which ones are mark
 
 These marks are private. The nightly job removes a gig once it has passed or is no longer listed, but the database keeps it if it's marked. Visitors can't see a kept gig or its line-up, as it being there would show that it's marked. An interested gig leaves the calendar once its night is over. One marked going is kept in a list of past gigs waiting for the diary, linked from the top of the week, until I can confirm I went. A marked gig that disappears from its source before its night says that it's no longer listed.
 
-If a listing is replaced by a new one, the gig keeps its mark. The job treats two listings as the same gig if they're at the same venue on the same night with an artist in common, unless they start more than three hours apart, or four if only one of them gives the time doors open. If it can't tell, it keeps both.
+If a listing is replaced by a new one, the gig keeps its mark. The job treats two listings as the same gig if they're at the same venue on the same night with an artist or the whole title in common, unless they start more than three hours apart, or four if only one of them gives the time doors open. If it can't tell, it keeps both.
 
 ## Adding gigs
 
@@ -86,7 +86,7 @@ The tables are in `db/migrations/`. Anyone can read the listings, artist marks a
 
 `.github/workflows/save-gigs.yml` runs `npm run save` every night. It needs the repository secrets `DATABASE_URL`, which is the address for the `lineup_job` login, `TICKETMASTER_API_KEY`, `SPOTIFY_CLIENT_ID` and `SPOTIFY_CLIENT_SECRET`.
 
-- A venue that can't be read keeps the gigs it had, and the job is marked as failed. After a week, the site says when that venue was last updated and links to its own page.
+- A venue that can't be read keeps the gigs it had, even if only one of its two sources failed, and the job is marked as failed. After a week, the site says when that venue was last updated and links to its own page.
 - If Spotify stops answering, the gigs are still saved. The artists left over wait for the next night, and the job is marked as failed.
 - Only this job reads DICE. The database records each read of DICE, The List or a venue's own site before it starts, so running the job again won't read them twice in a day, even after a failure.
 - GitHub turns off scheduled jobs in a public repo after 60 days without a commit. If the last one is at least 50 days old, the workflow adds an empty commit to keep the job running.

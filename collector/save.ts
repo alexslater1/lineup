@@ -2,10 +2,9 @@
 // new artists on Spotify. Only that job should pass --dice, as DICE agreed to
 // one read a day and each database keeps its own count.
 import postgres from "postgres";
-import type { Gig, Listings } from "./gig.ts";
+import type { Gig } from "./gig.ts";
 import { matchKey } from "../src/lib/names.ts";
-import * as dice from "./sources/dice.ts";
-import * as ticketmaster from "./sources/ticketmaster.ts";
+import { readVenue } from "./readVenue.ts";
 import { findArtist, logIn } from "./spotify.ts";
 import {
   claimDailyRead,
@@ -61,32 +60,20 @@ async function updateVenue(venue: Venue): Promise<string> {
   if (isOnDice && !canReadDice) return "left for the daily job";
   // DICE and The List agreed to one read a day, and venues' own sites get
   // the same
-  const isOnTicketmaster = "ticketmasterIds" in venue;
-  if (!isOnTicketmaster && !(await claimDailyRead(queryWith(sql), venue.id))) {
+  const isOnlyOnTicketmaster = "ticketmasterIds" in venue && !venue.readSite;
+  if (
+    !isOnlyOnTicketmaster &&
+    !(await claimDailyRead(queryWith(sql), venue.id))
+  ) {
     return "already read today";
   }
-  const { gigs, leftOut } = await readVenue(venue);
+  const { gigs, leftOut } = await readVenue(venue, apiKey);
   await sql.begin((transaction) =>
-    saveGigs(queryWith(transaction), venue.id, sourceOf(venue), gigs),
+    saveGigs(queryWith(transaction), venue.id, gigs),
   );
   venuesRead.push(venue.id);
   gigs.forEach(noteTrack);
   return `${gigs.length} gigs, ${leftOut.length} left out`;
-}
-
-function sourceOf(venue: Venue): string {
-  if ("diceName" in venue) return "dice";
-  if ("ticketmasterIds" in venue) return "ticketmaster";
-  return venue.source ?? venue.id;
-}
-
-async function readVenue(venue: Venue): Promise<Listings> {
-  if ("diceName" in venue) {
-    const events = await dice.fetchEvents(venue.listingsUrl);
-    return dice.readEvents(events, venue.diceName);
-  }
-  if ("readSite" in venue) return venue.readSite();
-  return ticketmaster.readVenue(venue.ticketmasterIds, apiKey);
 }
 
 function noteTrack({ spotifyTrackId, artists }: Gig): void {

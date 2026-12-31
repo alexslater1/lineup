@@ -23,6 +23,11 @@ export interface Gig {
   spotifyTrackId: string | null; // by someone on the bill, but not who
 }
 
+/** A gig with where it was listed: "ticketmaster", or the venue's own ID. */
+export interface SourcedGig extends Gig {
+  source: string;
+}
+
 /** A listing that isn't shown, and why. */
 export interface LeftOut {
   night: string | null;
@@ -33,4 +38,8 @@ export interface LeftOut {
 export interface Listings {
   gigs: Gig[];
   leftOut: LeftOut[];
+}
+
+export interface VenueListings extends Listings {
+  gigs: SourcedGig[];
 }

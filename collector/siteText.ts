@@ -5,9 +5,10 @@ const MONTH = `\\b(${MONTHS.join("|")})[a-z]*\\b`;
 
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}/;
 const SLASHED = /\b(\d{2})\/(\d{2})\/(\d{4})\b/;
-// "Fri 5 Mar", "5th March 2027" or "5–6 March", which starts on the 5th
+// "Fri 5 Mar", "Fri.05.Mar.27", "5th March 2027" or "5–6 March", which starts
+// on the 5th
 const DAY_FIRST = new RegExp(
-  `\\b(\\d{1,2})(?:st|nd|rd|th)?(?:\\s*[–-]\\s*\\d{1,2})?,?\\s+${MONTH}`,
+  `\\b(\\d{1,2})(?:st|nd|rd|th)?(?:\\s*[–-]\\s*\\d{1,2})?,?[\\s.]+${MONTH}`,
   "i",
 );
 const MONTH_FIRST = new RegExp(`${MONTH}\\s+(\\d{1,2})\\b`, "i");

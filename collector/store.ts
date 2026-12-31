@@ -1,4 +1,4 @@
-import type { Gig } from "./gig.ts";
+import type { Gig, SourcedGig } from "./gig.ts";
 import { BY_HAND } from "../src/lib/gigEntry.ts";
 import { matchKey } from "../src/lib/names.ts";
 import { pairGigs } from "./sameGig.ts";
@@ -78,38 +78,37 @@ export async function claimDailyRead(
 }
 
 /**
- * Replaces a venue's gigs with what its source lists now. A gig listed before
+ * Replaces a venue's gigs with what its sources list now. A gig listed before
  * stays the same row, even if its listing is a new one. Any no longer listed
  * are removed, or kept as they were if they're marked. Those added by hand are
- * left alone, and a listing for one of them isn't saved. The source is the
+ * left alone, and a listing for one of them isn't saved. A gig's source is the
  * venue's ID when it's the venue's own site, which gives the time doors open.
  * Needs to run in a transaction, so visitors never see a venue half saved.
  */
 export async function saveGigs(
   query: Query,
   venueId: string,
-  source: string,
-  listings: Gig[],
+  listings: SourcedGig[],
 ): Promise<void> {
-  const gigs = await matchToSaved(query, venueId, source, listings);
+  const gigs = await matchToSaved(query, venueId, listings);
   const listed = JSON.stringify(gigs);
   await query(
     `update lineup.gigs set listed = false
       where venue_id = $1 and (source, source_id) not in (
-        select $2, gig ->> 'sourceId'
-        from jsonb_array_elements($3::text::jsonb) as gig
+        select gig ->> 'source', gig ->> 'sourceId'
+        from jsonb_array_elements($2::text::jsonb) as gig
       )`,
-    [venueId, source, listed],
+    [venueId, listed],
   );
   await removeUnlistedGigs(query);
   await query(
     `insert into lineup.gigs as saved
       (venue_id, source, source_id, night, starts_at, title, genre, price_from,
        price_to, status, ticket_url)
-      select $1, $2, "sourceId", night, "startsAt", title, genre, "priceFrom",
+      select $1, source, "sourceId", night, "startsAt", title, genre, "priceFrom",
         "priceTo", status, "ticketUrl"
-      from jsonb_to_recordset($3::text::jsonb) as gig (
-        "sourceId" text, night date, "startsAt" timestamptz, title text,
+      from jsonb_to_recordset($2::text::jsonb) as gig (
+        source text, "sourceId" text, night date, "startsAt" timestamptz, title text,
         genre text, "priceFrom" integer, "priceTo" integer, status text,
         "ticketUrl" text
       )
@@ -128,10 +127,10 @@ export async function saveGigs(
         status = excluded.status,
         ticket_url = excluded.ticket_url,
         listed = true`,
-    [venueId, source, listed],
+    [venueId, listed],
   );
   await saveArtists(query, gigs);
-  await saveLineUps(query, venueId, source, gigs);
+  await saveLineUps(query, venueId, gigs);
   await query("update lineup.venues set last_read_at = now() where id = $1", [
     venueId,
   ]);
@@ -157,14 +156,14 @@ interface SavedGig {
 async function matchToSaved(
   query: Query,
   venueId: string,
-  source: string,
-  listings: Gig[],
-): Promise<Gig[]> {
-  const saved = await savedGigs(query, venueId, source, listings);
-  const rows = new Map<Gig, SavedGig>();
+  listings: SourcedGig[],
+): Promise<SourcedGig[]> {
+  const saved = await savedGigs(query, venueId, listings);
+  const rows = new Map<SourcedGig, SavedGig>();
   for (const listing of listings) {
     const row = saved.find(
-      (gig) => gig.source === source && gig.sourceId === listing.sourceId,
+      (gig) =>
+        gig.source === listing.source && gig.sourceId === listing.sourceId,
     );
     if (row) rows.set(listing, row);
   }
@@ -177,7 +176,7 @@ async function matchToSaved(
   for (const [listing, row] of takenOver) {
     await query(
       "update lineup.gigs set source = $2, source_id = $3 where id = $1",
-      [row.id, source, listing.sourceId],
+      [row.id, listing.source, listing.sourceId],
     );
     rows.set(listing, row);
   }
@@ -199,8 +198,7 @@ async function matchToSaved(
 async function savedGigs(
   query: Query,
   venueId: string,
-  source: string,
-  listings: Gig[],
+  listings: SourcedGig[],
 ): Promise<SavedGig[]> {
   const gigs = await query(
     `select gigs.id::text, source, source_id as "sourceId", night::text,
@@ -216,11 +214,12 @@ async function savedGigs(
           '[]'
         ) as artists
       from lineup.gigs
-      where venue_id = $1 or (source = $2 and source_id in (
-        select jsonb_array_elements_text($3::text::jsonb)
-      ))
+      where venue_id = $1 or (source, source_id) in (
+        select listing ->> 'source', listing ->> 'sourceId'
+        from jsonb_array_elements($2::text::jsonb) as listing
+      )
       order by "isMarked" desc, gigs.id`,
-    [venueId, source, JSON.stringify(listings.map(({ sourceId }) => sourceId))],
+    [venueId, JSON.stringify(listings)],
   );
   return gigs as SavedGig[];
 }
@@ -252,11 +251,11 @@ async function saveArtists(query: Query, gigs: Gig[]): Promise<void> {
 async function saveLineUps(
   query: Query,
   venueId: string,
-  source: string,
-  gigs: Gig[],
+  gigs: SourcedGig[],
 ): Promise<void> {
-  const places = gigs.flatMap(({ sourceId, artists }) =>
+  const places = gigs.flatMap(({ source, sourceId, artists }) =>
     artists.map(({ name }, i) => ({
+      source,
       sourceId,
       matchName: matchKey(name),
       position: i + 1,
@@ -274,13 +273,14 @@ async function saveLineUps(
   await query(
     `insert into lineup.gig_artists (gig_id, artist_id, position)
       select gigs.id, artists.id, min(place.position)
-      from jsonb_to_recordset($2::text::jsonb) as place (
-        "sourceId" text, "matchName" text, position smallint
+      from jsonb_to_recordset($1::text::jsonb) as place (
+        source text, "sourceId" text, "matchName" text, position smallint
       )
-      join lineup.gigs on gigs.source = $1 and gigs.source_id = place."sourceId"
+      join lineup.gigs
+        on gigs.source = place.source and gigs.source_id = place."sourceId"
       join lineup.artists on artists.match_name = place."matchName"
       group by gigs.id, artists.id`,
-    [source, JSON.stringify(places)],
+    [JSON.stringify(places)],
   );
 }
 

@@ -3,6 +3,7 @@ import { fetchPage } from "../fetchPage.ts";
 import type { Listings } from "../gig.ts";
 import { isClubHours, readSiteEvents, type SiteEvent } from "../siteGigs.ts";
 import { dayIn, timeIn } from "../siteText.ts";
+import { actsInSupport } from "../support.ts";
 
 /** Where things are on a venue's page, as selectors within each event. */
 export interface PageLayout {
@@ -17,7 +18,9 @@ export interface PageLayout {
   price?: string;
   genres?: string;
   acts?: string; // each act the page names apart from the title
+  support?: string; // a line with the support acts
   label?: string; // says whether it's a gig
+  clubNight?: string; // only in a club night's listing
   ignore?: string;
   notInTitle?: RegExp;
   notMusic?: RegExp;
@@ -210,6 +213,111 @@ export const MASCARA_BAR: PageLayout = {
   price: ".card-footer",
 };
 
+// The rest are read as well as Ticketmaster, which only has some of their gigs
+
+// Its class names end in a code that changes when the site is rebuilt
+export const KOKO: PageLayout = {
+  venueName: "KOKO",
+  url: "https://www.koko.co.uk/whats-on",
+  event: '[class*="EventTile"][class*="__component"]',
+  title: '[class*="__title"]',
+  date: '[class*="__date"]',
+  link: "a",
+  clubNight: '[class*="__venue"]:contains("Electronic Nights")',
+  notInTitle: /^an evening in support of .+? ft | & (?:more|friends)$/gi,
+};
+
+export const SCALA: PageLayout = {
+  venueName: "Scala",
+  url: "https://scala.co.uk/all-events-list/",
+  event: ".tb-event-item-a",
+  title: "h2",
+  date: ".date-a",
+  time: ".time-a",
+  link: "h2 a",
+  tickets: ".left-morebox a",
+  price: ".time-a",
+  support: ".tb-event-subtitle-a",
+  clubNight: '[style*="#6B94DE"]', // the colour of its club nights
+  notInTitle: / \[live\]$| : london$/i,
+};
+
+export const UNION_CHAPEL: PageLayout = {
+  venueName: "Union Chapel",
+  url: "https://unionchapel.org.uk/venue/whats-on",
+  event: "div.group:has(h2)",
+  title: "h2",
+  date: "p",
+  link: "a.btn-outline-dark",
+  tickets: "a.btn-primary",
+  notInTitle: / together, acoustic\b.*$/i,
+  notMusic:
+    /\bgong bath\b|\bguided tour\b|\bstand up\b|\bfellowship\b|^instant classics\b|\bat the chapel\b|\bjam$/i,
+};
+
+export const NEW_CROSS_INN: PageLayout = {
+  venueName: "New Cross Inn",
+  url: "https://www.newcrossinn.com/gigs/",
+  event: "li:has(.nci-event-name)",
+  title: ".nci-event-name",
+  date: "dd",
+  link: "a",
+  notInTitle: / - NYE at the NXI$/,
+};
+
+export const BARFLY: PageLayout = {
+  venueName: "Barfly",
+  url: "https://www.barflycamden.com/whatson",
+  event: ".collection-list .barfly--event--card--wrapper", // not the pub's own
+  title: ".barfly--event--card--title",
+  date: ".barfly--event--card--date",
+  link: ".barfly--event--card--image--wrapper",
+  tickets: ".barfly--event--card--buy--tickets--wrapper a",
+  clubNight: '.event--category--identifier:contains("CLUB")',
+  notInTitle: /^Camden Rocks All Dayer - | (?:&|\+) more$/gi,
+};
+
+export const HUNDRED_CLUB: PageLayout = {
+  venueName: "The 100 Club",
+  url: "https://www.the100club.co.uk/events/",
+  event: ".event-post",
+  title: "h2",
+  date: ".date",
+  time: ".time",
+  tickets: "a.wrap", // the same for every night of a festival
+  price: ".price",
+  notInTitle:
+    /^(?:Resolution \d{4}|100 Club .+ Festival|Tuesday Blues): |^Dork ‘[^’]+’ – | \+ DJ [^+]+$/g,
+  nextPage: (page) => page(".next-posts a").attr("href"),
+};
+
+// The Garage's and The Grace's sites are built the same way. Each page has the
+// next two or three months, and the rest load as it's scrolled
+export const OSLO: PageLayout = {
+  venueName: "Oslo",
+  url: "https://www.oslohackney.com/events/",
+  event: ".guide__grid-col",
+  title: ".card__heading",
+  date: ".card__strip-heading:last-of-type",
+  link: "a.card__heading",
+  tickets: ".js-gig-guide-tickets",
+  support: ".card__description",
+  clubNight:
+    '.card__heading:contains("[CLUB]"), .card__heading:contains("[Club]")',
+};
+
+export const GARAGE: PageLayout = {
+  ...OSLO,
+  venueName: "The Garage",
+  url: "https://www.thegarage.london/live/",
+};
+
+export const GRACE: PageLayout = {
+  ...OSLO,
+  venueName: "The Grace",
+  url: "https://www.thegrace.london/whats-on/",
+};
+
 export async function readVenuePage(layout: PageLayout): Promise<Listings> {
   const events: SiteEvent[] = [];
   let url: string | undefined = layout.url;
@@ -261,9 +369,12 @@ export function eventsOn(page: CheerioAPI, layout: PageLayout): SiteEvent[] {
               .find(layout.acts)
               .toArray()
               .map((act) => tidy(page(act).text()))
-          : [],
+          : actsInSupport(textOf(layout.support)),
         notAGig:
           (layout.label ? labelReason(textOf(layout.label)) : null) ??
+          (layout.clubNight && event.find(layout.clubNight).length > 0
+            ? "club night"
+            : null) ??
           (layout.notMusic?.test(title) ? "not music" : null) ??
           (doors && isClubHours(doors) ? "club night" : null),
       };

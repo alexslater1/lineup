@@ -13,7 +13,7 @@ const NAMED =
 const NAMED_NEXT =
   /^(?:(?:plus|with|\+)\s+)(?:special\s+)?(?:supports?|guests?)[\s.…:]*$/i;
 
-const BETWEEN_NAMES = /\s*[,+|/]\s*/;
+const BETWEEN_NAMES = /\s*[,+|/]\s*(?:and\s+)?/;
 
 /** The lines of each paragraph in a description, without the empty ones. */
 export function paragraphsIn(html: string): string[][] {
@@ -41,6 +41,11 @@ export function supportIn(paragraphs: string[][]): string[] {
     if (names) return namesIn([names]);
   }
   return [];
+}
+
+/** The acts on a line that a page keeps for them: "Support: Night Bus + Moth". */
+export function actsInSupport(line: string): string[] {
+  return namesIn([line.replace(/^(?:plus|supports?)\b:?\s*/i, "")]);
 }
 
 function namesIn(lines: string[]): string[] {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { paragraphsIn, supportIn } from "./support.ts";
+import { actsInSupport, paragraphsIn, supportIn } from "./support.ts";
 
 const supportFrom = (html: string) => supportIn(paragraphsIn(html));
 
@@ -49,5 +49,17 @@ describe("supportIn", () => {
   it("doesn't take what's written about a band for names", () => {
     const about = "Pale Kites have spent the last ten years writing songs.";
     expect(supportFrom(`<p>Plus guests</p><p>${about}</p>`)).toEqual([]);
+  });
+});
+
+describe("actsInSupport", () => {
+  it.each([
+    ["Support: Night Bus +Moth", ["Night Bus", "Moth"]],
+    ["Plus Night Bus", ["Night Bus"]],
+    ["Night Bus, Moth, and Tin Lark", ["Night Bus", "Moth", "Tin Lark"]],
+    ["Plus Special Guests", []],
+    ["", []],
+  ])("reads %j", (line, names) => {
+    expect(actsInSupport(line)).toEqual(names);
   });
 });

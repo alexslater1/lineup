@@ -1,21 +1,15 @@
 // Prints what each venue has listed, and what was left out. Saves nothing. DICE
 // agreed to one read a day, which is left for the daily job.
 import type { Listings } from "./gig.ts";
-import * as ticketmaster from "./sources/ticketmaster.ts";
-import { type DiceVenue, type Venue, VENUES } from "./venues.ts";
+import { readVenue } from "./readVenue.ts";
+import { VENUES } from "./venues.ts";
 
 const apiKey = process.env.TICKETMASTER_API_KEY;
 if (!apiKey) throw new Error("TICKETMASTER_API_KEY isn't set");
 
-const venues = VENUES.filter(
-  (venue): venue is Exclude<Venue, DiceVenue> => !("diceName" in venue),
-);
+const venues = VENUES.filter((venue) => !("diceName" in venue));
 const results = await Promise.allSettled(
-  venues.map((venue) =>
-    "readSite" in venue
-      ? venue.readSite()
-      : ticketmaster.readVenue(venue.ticketmasterIds, apiKey),
-  ),
+  venues.map((venue) => readVenue(venue, apiKey)),
 );
 
 let gigCount = 0;

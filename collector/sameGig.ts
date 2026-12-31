@@ -1,5 +1,4 @@
 import { matchKey } from "../src/lib/names.ts";
-import { actsInBill, actsInTitle } from "./title.ts";
 
 /** What tells two listings at one venue apart. */
 interface Show {
@@ -24,7 +23,12 @@ export function isSameGig(a: Show, b: Show): boolean {
       ? MOST_HOURS_APART
       : MOST_HOURS_AFTER_DOORS;
   if ((hoursApart(a, b) ?? 0) > mostApart) return false;
-  return sharesArtist(a, b) || isBilledIn(a, b) || isBilledIn(b, a);
+  return (
+    matchKey(a.title) === matchKey(b.title) ||
+    sharesArtist(a, b) ||
+    isBilledIn(a, b) ||
+    isBilledIn(b, a)
+  );
 }
 
 /** Null when either start isn't known. */
@@ -42,17 +46,14 @@ export function sharesArtist(a: Show, b: Show): boolean {
 
 /**
  * Whether `a` names an artist from `b` somewhere in its title. Only counts when
- * the title is all `a` has to go by, as its artists may have been misread:
- * "Night Owls presents Pale Kites".
+ * the title has all of its own artists too, as they may have been misread from
+ * it or cut short: "Night Owls presents Pale Kites & The Moths".
  */
 function isBilledIn(a: Show, b: Show): boolean {
-  const names = a.artists.map(({ name }) => matchKey(name));
-  const guesses = new Set(
-    [...actsInTitle(a.title), ...actsInBill(a.title)].map(matchKey),
-  );
-  if (!names.every((name) => guesses.has(name))) return false;
   const title = ` ${wordsOf(a.title)} `;
-  return b.artists.some(({ name }) => title.includes(` ${wordsOf(name)} `));
+  const isInTitle = ({ name }: { name: string }) =>
+    title.includes(` ${wordsOf(name)} `);
+  return a.artists.every(isInTitle) && b.artists.some(isInTitle);
 }
 
 /** A name's words, without case, accents, punctuation or a "The" at the start. */
