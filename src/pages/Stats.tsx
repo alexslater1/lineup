@@ -1,12 +1,14 @@
 import { LoadError } from "../components/LoadError.tsx";
 import { useDiary } from "../data/useDiary.ts";
-import { tonight } from "../lib/dates.ts";
-import { countOf, type DiaryGig } from "../lib/diary.ts";
+import { longDate, tonight } from "../lib/dates.ts";
+import { billing, countOf, type DiaryGig } from "../lib/diary.ts";
 import {
   artistTallies,
   gigsPerYear,
+  topRated,
   topTallies,
   venueTallies,
+  type RatedGig,
   type Tally,
 } from "../lib/stats.ts";
 import "../styles/stats.css";
@@ -37,6 +39,7 @@ export function Stats() {
 function Counts({ gigs }: { gigs: DiaryGig[] }) {
   const artists = artistTallies(gigs);
   const venues = venueTallies(gigs);
+  const rated = topRated(gigs);
   const seenAgain = artists.filter(({ gigs }) => gigs > 1);
   return (
     <>
@@ -69,6 +72,18 @@ function Counts({ gigs }: { gigs: DiaryGig[] }) {
           <h2>Gigs per year</h2>
           <YearChart gigs={gigs} />
         </section>
+        <section>
+          <h2>Top-rated gigs</h2>
+          {rated.length > 0 ? (
+            <ol>
+              {rated.map((gig) => (
+                <TopGig key={gig.id} gig={gig} />
+              ))}
+            </ol>
+          ) : (
+            <p>No gigs have been rated yet.</p>
+          )}
+        </section>
       </div>
     </>
   );
@@ -97,6 +112,21 @@ function TopList({ tallies, moreText }: TopListProps) {
       </ol>
       {more > 0 && <p>{moreText(more)}</p>}
     </>
+  );
+}
+
+function TopGig({ gig }: { gig: RatedGig }) {
+  const { name, others } = billing(gig);
+  return (
+    <li>
+      <div className="gig">
+        <h3>{name}</h3>
+        {others.length > 0 && <p>{others.join(", ")}</p>}
+        <p>{[gig.venue, gig.city].filter(Boolean).join(", ")}</p>
+        <time dateTime={gig.night}>{longDate(gig.night)}</time>
+      </div>
+      <span className="rating">{gig.rating}/10</span>
+    </li>
   );
 }
 

@@ -52,9 +52,11 @@ A gig never goes in by itself. Once one I marked as going has passed, I say "I w
 
 ## Stats
 
-The Stats link at the top of the diary shows how many gigs, artists and venues are in it, the artists I've seen most, the venues I've been to most, and a bar for each year's gigs. Support acts and festival sets count. It's worked out in the browser from the diary, so a correction there shows here too. Anyone can see it.
+The Stats link at the top of the diary shows how many gigs, artists and venues are in it, the artists I've seen most, the venues I've been to most, a bar for each year's gigs, and the 10 I rated highest. Support acts and festival sets count. It's worked out in the browser from the diary, so a correction there shows here too. Anyone can see it.
 
 A venue spelled two ways counts once, but one that has changed its name counts as two.
+
+![The Stats page for a made-up diary of nine gigs, with lists of the most-seen artists and most-visited venues above a bar for each year and the top-rated gigs](docs/stats.png)
 
 ## Export
 

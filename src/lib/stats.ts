@@ -19,6 +19,8 @@ export interface YearCount {
   gigs: number;
 }
 
+export type RatedGig = DiaryGig & { rating: number };
+
 const TOP = 10;
 /** The most that can be added to the top 10 for tying with the last of it. */
 const EXTRA_TIES = 5;
@@ -72,6 +74,14 @@ export function topTallies(tallies: Tally[]): TopTallies {
   const top =
     withTies.length <= TOP + EXTRA_TIES ? withTies : tallies.slice(0, TOP);
   return { top, more: tallies.length - top.length };
+}
+
+/** The 10 highest-rated gigs, best first. `gigs` has the latest first, and so do ties. */
+export function topRated(gigs: DiaryGig[]): RatedGig[] {
+  return gigs
+    .filter((gig): gig is RatedGig => gig.rating !== null)
+    .sort((a, b) => b.rating - a.rating)
+    .slice(0, TOP);
 }
 
 /** Gigs in each year from the first to the latest, including years with none. */

@@ -3,6 +3,7 @@ import type { DiaryGig } from "./diary.ts";
 import {
   artistTallies,
   gigsPerYear,
+  topRated,
   topTallies,
   venueTallies,
   type Tally,
@@ -125,6 +126,29 @@ describe("topTallies", () => {
   it("shows a short list whole, and copes with an empty one", () => {
     expect(topTallies(tallies(2, 1))).toMatchObject({ more: 0 });
     expect(topTallies([])).toEqual({ top: [], more: 0 });
+  });
+});
+
+describe("topRated", () => {
+  /** The IDs of the top gigs, given ratings with the latest gig first. */
+  const topIds = (...ratings: (number | null)[]) =>
+    topRated(ratings.map((rating, id) => gig({ id, rating }))).map(
+      ({ id }) => id,
+    );
+
+  it("puts the highest first, and the latest first where they're equal", () => {
+    expect(topIds(7, 9, 10, 9)).toEqual([2, 1, 3, 0]);
+  });
+
+  it("leaves out gigs with no rating", () => {
+    expect(topIds(null, 1, null)).toEqual([1]);
+    expect(topIds(null, null)).toEqual([]);
+  });
+
+  it("stops at ten, keeping the latest of those that tie", () => {
+    expect(topIds(...Array<number>(12).fill(8), 9)).toEqual([
+      12, 0, 1, 2, 3, 4, 5, 6, 7, 8,
+    ]);
   });
 });
 

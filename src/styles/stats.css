@@ -47,10 +47,34 @@
   font-variant-numeric: tabular-nums;
 }
 
-.stats section p {
+.stats section > p {
   margin: 0;
   padding: 8px 0;
   color: var(--ink-2);
+}
+
+.stats .gig {
+  min-width: 0;
+  color: var(--ink-2);
+  overflow-wrap: anywhere;
+}
+
+.stats h3 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.stats .gig p {
+  margin: 0;
+}
+
+.stats .rating {
+  flex: none;
+  color: var(--accent-text);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
 }
 
 .stats .years {
