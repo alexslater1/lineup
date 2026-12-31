@@ -10,7 +10,8 @@
     "typecheck": "tsc -b",
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write .",
-    "test": "vitest run"
+    "test": "vitest run",
+    "listings": "node --env-file=.env collector/listings.ts"
   },
   "dependencies": {
     "react": "^19.3.1",

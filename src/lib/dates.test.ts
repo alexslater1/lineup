@@ -1,0 +1,21 @@
+import { describe, expect, it } from "vitest";
+import { addDays, nightOf } from "./dates.ts";
+
+describe("addDays", () => {
+  it("crosses months and years", () => {
+    expect(addDays("2027-02-28", 1)).toBe("2027-03-01");
+    expect(addDays("2027-01-01", -1)).toBe("2026-12-31");
+  });
+});
+
+describe("nightOf", () => {
+  it("counts the small hours as the evening before", () => {
+    expect(nightOf("2027-01-01", "00:30")).toBe("2026-12-31");
+    expect(nightOf("2027-01-01", "05:59:00")).toBe("2026-12-31");
+  });
+
+  it("starts a new night at 6am", () => {
+    expect(nightOf("2027-01-01", "06:00:00")).toBe("2027-01-01");
+    expect(nightOf("2027-01-01", "19:30:00")).toBe("2027-01-01");
+  });
+});

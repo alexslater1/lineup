@@ -1,0 +1,246 @@
+export interface Venue {
+  id: string;
+  name: string;
+  listingsUrl: string;
+  /** Ticketmaster lists some venues more than once, or each room separately. */
+  ticketmasterIds: string[];
+}
+
+export const VENUES: Venue[] = [
+  {
+    id: "100-club",
+    name: "The 100 Club",
+    listingsUrl: "https://www.the100club.co.uk/events/",
+    ticketmasterIds: ["KovZpZAnkn1A"],
+  },
+  {
+    id: "229",
+    name: "229",
+    listingsUrl: "https://229.london/whatson/",
+    ticketmasterIds: ["KovZ9177kaV"],
+  },
+  {
+    id: "alexandra-palace",
+    name: "Alexandra Palace",
+    listingsUrl: "https://www.alexandrapalace.com/whats-on/",
+    // The main hall, the theatre and the park
+    ticketmasterIds: ["KovZpZAn61lA", "KovZ9177LEf", "KovZ91771L7"],
+  },
+  {
+    id: "barfly",
+    name: "Barfly",
+    listingsUrl: "https://www.barflycamden.com/whatson",
+    ticketmasterIds: ["KovZ9177aoV"],
+  },
+  {
+    id: "blondies",
+    name: "Blondies",
+    listingsUrl: "https://blondiesbar.co.uk/events",
+    ticketmasterIds: ["KovZpZAn1nFA"],
+  },
+  {
+    id: "british-airways-arc",
+    name: "British Airways ARC",
+    listingsUrl: "https://www.britishairwaysarc.co.uk/whats-on/",
+    ticketmasterIds: ["KovZ9177HFf"],
+  },
+  {
+    id: "bush-hall",
+    name: "Bush Hall",
+    listingsUrl: "https://bushhallmusic.co.uk/pages/whats-on",
+    ticketmasterIds: ["KovZpZAn1AAA"],
+  },
+  {
+    id: "electric-ballroom",
+    name: "Electric Ballroom",
+    listingsUrl: "https://electricballroom.co.uk/whats-on/",
+    ticketmasterIds: ["KovZ9177ARf", "KovZ917761V"],
+  },
+  {
+    id: "electric-brixton",
+    name: "Electric Brixton",
+    listingsUrl: "https://www.electricbrixton.uk.com/events/",
+    ticketmasterIds: ["KovZ91777RV"],
+  },
+  {
+    id: "electrowerkz",
+    name: "Electrowerkz",
+    listingsUrl: "https://www.electrowerkz.co.uk/whatson",
+    ticketmasterIds: ["KovZpZAna1kA"],
+  },
+  {
+    id: "eventim-apollo",
+    name: "Eventim Apollo",
+    listingsUrl: "https://www.eventimapollo.com/events/",
+    ticketmasterIds: ["KovZpZAtadaA"],
+  },
+  {
+    id: "garage",
+    name: "The Garage",
+    listingsUrl: "https://www.thegarage.london/live/",
+    ticketmasterIds: ["KovZ9177Akf"],
+  },
+  {
+    id: "george-tavern",
+    name: "The George Tavern",
+    // It has no website of its own
+    listingsUrl:
+      "https://www.ticketmaster.co.uk/the-george-tavern-tickets-london/venue/450751",
+    ticketmasterIds: ["KovZ9177gQV"],
+  },
+  {
+    id: "grace",
+    name: "The Grace",
+    listingsUrl: "https://www.thegrace.london/whats-on/",
+    ticketmasterIds: ["KovZ917A2JV"],
+  },
+  {
+    id: "hackney-church",
+    name: "Hackney Church",
+    listingsUrl: "https://hackney.church/",
+    ticketmasterIds: ["KovZ91775af"],
+  },
+  {
+    id: "heaven",
+    name: "Heaven",
+    listingsUrl: "https://g-a-yandheaven.co.uk/listings/",
+    ticketmasterIds: ["KovZ9177Aa7"],
+  },
+  {
+    id: "ica",
+    name: "ICA",
+    listingsUrl: "https://www.ica.art/live",
+    ticketmasterIds: ["KovZpZAnEeJA"],
+  },
+  {
+    id: "islington-assembly-hall",
+    name: "Islington Assembly Hall",
+    listingsUrl: "https://islingtonassemblyhall.co.uk/events/",
+    ticketmasterIds: ["KovZ9177akf"],
+  },
+  {
+    id: "koko",
+    name: "KOKO",
+    listingsUrl: "https://www.koko.co.uk/whats-on",
+    ticketmasterIds: ["KovZ91777W7"],
+  },
+  {
+    id: "lower-third",
+    name: "The Lower Third",
+    listingsUrl: "https://thelowerthird.co.uk/whats-on/",
+    ticketmasterIds: ["KovZ9177PP7", "KovZ9177qb0"],
+  },
+  {
+    id: "nambucca",
+    name: "Nambucca",
+    listingsUrl: "https://nambucca.co.uk/",
+    ticketmasterIds: ["KovZpZAtFJeA"],
+  },
+  {
+    id: "new-cross-inn",
+    name: "New Cross Inn",
+    listingsUrl: "https://www.newcrossinn.com/gigs/",
+    ticketmasterIds: ["KovZpZAt6AEA"],
+  },
+  {
+    id: "o2",
+    name: "The O2",
+    listingsUrl: "https://www.theo2.co.uk/events",
+    // The arena and indigo
+    ticketmasterIds: ["KovZ9177PFf", "KovZ9177Ns7"],
+  },
+  {
+    id: "o2-academy-brixton",
+    name: "O2 Academy Brixton",
+    listingsUrl: "https://www.academymusicgroup.com/o2academybrixton/events",
+    ticketmasterIds: ["KovZ91777af"],
+  },
+  {
+    id: "o2-academy-islington",
+    name: "O2 Academy Islington",
+    listingsUrl: "https://www.academymusicgroup.com/o2academyislington/events",
+    ticketmasterIds: ["KovZ91771U0", "KovZ9177F6V"],
+  },
+  {
+    id: "o2-forum-kentish-town",
+    name: "O2 Forum Kentish Town",
+    listingsUrl: "https://www.academymusicgroup.com/o2forumkentishtown/events",
+    ticketmasterIds: ["KovZ9177AAV"],
+  },
+  {
+    id: "o2-shepherds-bush-empire",
+    name: "O2 Shepherd's Bush Empire",
+    listingsUrl:
+      "https://www.academymusicgroup.com/o2shepherdsbushempire/events",
+    ticketmasterIds: ["KovZ9177AO7"],
+  },
+  {
+    id: "oslo",
+    name: "Oslo",
+    listingsUrl: "https://www.oslohackney.com/events/",
+    ticketmasterIds: ["KovZ9177nv0", "KovZpZAl61dA"],
+  },
+  {
+    id: "outernet",
+    name: "Outernet",
+    listingsUrl: "https://www.outernet.com/events/outernet-live",
+    ticketmasterIds: ["KovZ917AIjH"],
+  },
+  {
+    id: "ovo-arena-wembley",
+    name: "OVO Arena Wembley",
+    listingsUrl: "https://www.ovoarena.co.uk/events",
+    ticketmasterIds: ["KovZ9177yOV"],
+  },
+  {
+    id: "roundhouse",
+    name: "Roundhouse",
+    listingsUrl: "https://www.roundhouse.org.uk/whats-on/",
+    ticketmasterIds: ["KovZpZAn6k6A"],
+  },
+  {
+    id: "scala",
+    name: "Scala",
+    listingsUrl: "https://scala.co.uk/all-events-list/",
+    ticketmasterIds: ["KovZ91776r0"],
+  },
+  {
+    id: "st-matthias-church",
+    name: "St Matthias Church",
+    // Its own site doesn't list gigs
+    listingsUrl:
+      "https://www.ticketmaster.co.uk/st-matthias-church-tickets-london/venue/254667",
+    ticketmasterIds: ["KovZ9177kqf"],
+  },
+  {
+    id: "st-pancras-old-church",
+    name: "St Pancras Old Church",
+    listingsUrl:
+      "https://stpancrasoldchurch.posp.co.uk/concerts-gigs-event-hire/",
+    ticketmasterIds: ["KovZ91779gV"],
+  },
+  {
+    id: "troubadour",
+    name: "The Troubadour",
+    listingsUrl: "https://www.troubadourlondon.com/all-events",
+    ticketmasterIds: ["KovZ9177XdV"],
+  },
+  {
+    id: "troxy",
+    name: "Troxy",
+    listingsUrl: "https://troxy.co.uk/whats-on/",
+    ticketmasterIds: ["KovZ917AV2_"],
+  },
+  {
+    id: "underworld",
+    name: "The Underworld",
+    listingsUrl: "https://www.theunderworldcamden.co.uk/",
+    ticketmasterIds: ["KovZ9177kof"],
+  },
+  {
+    id: "union-chapel",
+    name: "Union Chapel",
+    listingsUrl: "https://unionchapel.org.uk/venue/whats-on",
+    ticketmasterIds: ["KovZ9177ko0"],
+  },
+];

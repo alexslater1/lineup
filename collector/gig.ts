@@ -1,0 +1,32 @@
+export type GigStatus = "scheduled" | "rescheduled" | "postponed" | "cancelled";
+
+export interface GigArtist {
+  name: string;
+  spotifyId: string | null;
+  youtubeUrl: string | null;
+  instagramUrl: string | null;
+}
+
+/** One night at one venue, as a source lists it. */
+export interface Gig {
+  sourceId: string;
+  night: string; // "YYYY-MM-DD"
+  startsAt: string | null; // UTC, or null when only the date is known
+  title: string;
+  genre: string | null;
+  status: GigStatus;
+  ticketUrl: string;
+  artists: GigArtist[]; // headliner first
+}
+
+/** A listing that isn't shown, and why. */
+export interface LeftOut {
+  night: string | null;
+  title: string;
+  reason: string;
+}
+
+export interface Listings {
+  gigs: Gig[];
+  leftOut: LeftOut[];
+}
