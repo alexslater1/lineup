@@ -1,8 +1,10 @@
 import { LoadError } from "../components/LoadError.tsx";
 import { useDiary } from "../data/useDiary.ts";
+import { tonight } from "../lib/dates.ts";
 import { countOf, type DiaryGig } from "../lib/diary.ts";
 import {
   artistTallies,
+  gigsPerYear,
   topTallies,
   venueTallies,
   type Tally,
@@ -42,7 +44,7 @@ function Counts({ gigs }: { gigs: DiaryGig[] }) {
         {countOf(gigs.length, "gig")}, {countOf(artists.length, "artist")} and{" "}
         {countOf(venues.length, "venue")}, from the <a href="#/diary">diary</a>.
       </p>
-      <div className="lists">
+      <div className="sections">
         <section>
           <h2>Most-seen artists</h2>
           {seenAgain.length > 0 ? (
@@ -62,6 +64,10 @@ function Counts({ gigs }: { gigs: DiaryGig[] }) {
             tallies={venues}
             moreText={(more) => `And ${countOf(more, "more venue")}.`}
           />
+        </section>
+        <section>
+          <h2>Gigs per year</h2>
+          <YearChart gigs={gigs} />
         </section>
       </div>
     </>
@@ -91,5 +97,26 @@ function TopList({ tallies, moreText }: TopListProps) {
       </ol>
       {more > 0 && <p>{moreText(more)}</p>}
     </>
+  );
+}
+
+/** A bar for each year, earliest first. */
+function YearChart({ gigs }: { gigs: DiaryGig[] }) {
+  const years = gigsPerYear(gigs);
+  const most = Math.max(...years.map(({ gigs }) => gigs));
+  const thisYear = Number(tonight().slice(0, 4));
+  return (
+    <ol className="years">
+      {years.map(({ year, gigs }) => (
+        <li key={year}>
+          <span className="year">{year}</span>
+          <span className="bar" style={{ width: `${(gigs / most) * 100}%` }} />
+          <span className="count">
+            {countOf(gigs, "gig")}
+            {year === thisYear && " so far"}
+          </span>
+        </li>
+      ))}
+    </ol>
   );
 }

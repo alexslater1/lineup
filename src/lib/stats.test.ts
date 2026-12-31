@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { DiaryGig } from "./diary.ts";
 import {
   artistTallies,
+  gigsPerYear,
   topTallies,
   venueTallies,
   type Tally,
@@ -124,5 +125,32 @@ describe("topTallies", () => {
   it("shows a short list whole, and copes with an empty one", () => {
     expect(topTallies(tallies(2, 1))).toMatchObject({ more: 0 });
     expect(topTallies([])).toEqual({ top: [], more: 0 });
+  });
+});
+
+describe("gigsPerYear", () => {
+  it("runs from the first year to the latest, with 0 for an empty one", () => {
+    const gigs = [
+      gig({ night: "2025-12-31" }),
+      gig({ night: "2025-01-01" }),
+      gig({ night: "2023-08-26" }),
+    ];
+    expect(gigsPerYear(gigs)).toEqual([
+      { year: 2023, gigs: 1 },
+      { year: 2024, gigs: 0 },
+      { year: 2025, gigs: 2 },
+    ]);
+  });
+
+  it("counts two gigs on one date, and a festival once", () => {
+    const gigs = [
+      gig({ title: "Saltmarsh Weekender", artists: [PINES, MARA, NETTLE] }),
+      gig({}),
+    ];
+    expect(gigsPerYear(gigs)).toEqual([{ year: 2025, gigs: 2 }]);
+  });
+
+  it("copes with an empty diary", () => {
+    expect(gigsPerYear([])).toEqual([]);
   });
 });

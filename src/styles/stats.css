@@ -2,9 +2,9 @@
   color: var(--accent-text);
 }
 
-.stats .lists {
+.stats .sections {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr));
   gap: 32px 48px;
 }
 
@@ -51,4 +51,29 @@
   margin: 0;
   padding: 8px 0;
   color: var(--ink-2);
+}
+
+.stats .years {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  column-gap: 16px;
+}
+
+/* The rows share columns, so every bar is drawn to the same scale */
+.stats .years li {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: center;
+}
+
+.stats .year {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.stats .bar {
+  height: 16px;
+  border-radius: 0 4px 4px 0;
+  background: var(--accent-text);
 }

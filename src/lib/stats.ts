@@ -14,6 +14,11 @@ export interface TopTallies {
   more: number;
 }
 
+export interface YearCount {
+  year: number;
+  gigs: number;
+}
+
 const TOP = 10;
 /** The most that can be added to the top 10 for tying with the last of it. */
 const EXTRA_TIES = 5;
@@ -67,4 +72,15 @@ export function topTallies(tallies: Tally[]): TopTallies {
   const top =
     withTies.length <= TOP + EXTRA_TIES ? withTies : tallies.slice(0, TOP);
   return { top, more: tallies.length - top.length };
+}
+
+/** Gigs in each year from the first to the latest, including years with none. */
+export function gigsPerYear(gigs: DiaryGig[]): YearCount[] {
+  const years = gigs.map(({ night }) => Number(night.slice(0, 4)));
+  const first = Math.min(...years);
+  const length = Math.max(...years) - first + 1;
+  return Array.from({ length }, (_, i) => ({
+    year: first + i,
+    gigs: years.filter((year) => year === first + i).length,
+  }));
 }
