@@ -53,6 +53,19 @@ describe("actsInBill", () => {
     ["Pale Kites: The Autumn Tour", ["Pale Kites"]],
     ["Pale Kites (Album Launch) + Night Bus", ["Pale Kites", "Night Bus"]],
     ["Pale Kites Live:", ["Pale Kites"]],
+    ["Pale Kites x Night Bus", ["Pale Kites", "Night Bus"]],
+    [
+      "Pale Kites, Night Bus & Tin Lark",
+      ["Pale Kites", "Night Bus", "Tin Lark"],
+    ],
+    [
+      "Night Bus, Tin Lark and the Moths",
+      ["Night Bus", "Tin Lark and the Moths"],
+    ],
+    ["Tin Lark & Moth", ["Tin Lark & Moth"]],
+    ["Independent Venue Week: Pale Kites", ["Pale Kites"]],
+    ["Night Owls Presents: Pale Kites UK Tour (London)", ["Pale Kites"]],
+    ["Pale Kites Farewell Show", ["Pale Kites"]],
     ["AC/DC UK", ["AC/DC UK"]],
     ["Special Guests", ["Special Guests"]],
   ])("reads %s", (title, acts) => {

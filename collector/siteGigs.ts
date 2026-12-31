@@ -113,7 +113,7 @@ export function pricesIn(text: string): Pick<Gig, "priceFrom" | "priceTo"> {
 }
 
 // Added by whoever shared the link, and nothing to do with the tickets
-const TRACKING = /^(?:utm_|_branch_|fbclid$|aff$)/;
+const TRACKING = /^(?:utm_|_branch_|fbclid$|aff$|sharer(?:_id)?$)/;
 
 /** A link to a web page, or null if it's anything else. */
 function linkFrom(text: string | null): string | null {

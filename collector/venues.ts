@@ -1,7 +1,9 @@
 import type { Listings } from "./gig.ts";
 import { readCalendar } from "./sources/eventsCalendar.ts";
 import { readHopeAndAnchor } from "./sources/hopeAndAnchor.ts";
+import { readIvyHouse } from "./sources/ivyHouse.ts";
 import { readMothClub } from "./sources/mothClub.ts";
+import { readSquarespace } from "./sources/squarespace.ts";
 import { readTheSocial } from "./sources/theSocial.ts";
 
 interface VenueDetails {
@@ -64,6 +66,16 @@ export const VENUES: Venue[] = [
     ticketmasterIds: ["KovZ9177aoV"],
   },
   {
+    id: "black-heart",
+    name: "The Black Heart",
+    listingsUrl: "https://www.ourblackheart.com/events",
+    readSite: () =>
+      readSquarespace(
+        "https://www.ourblackheart.com/events",
+        "The Black Heart",
+      ),
+  },
+  {
     id: "blondies",
     name: "Blondies",
     listingsUrl: "https://blondiesbar.co.uk/events",
@@ -82,6 +94,13 @@ export const VENUES: Venue[] = [
     ticketmasterIds: ["KovZ9177HFf"],
   },
   {
+    id: "brixton-jamm",
+    name: "Brixton Jamm",
+    listingsUrl: "https://www.brixtonjamm.org/whatson",
+    readSite: () =>
+      readSquarespace("https://www.brixtonjamm.org/whatson", "Brixton Jamm"),
+  },
+  {
     id: "bush-hall",
     name: "Bush Hall",
     listingsUrl: "https://bushhallmusic.co.uk/pages/whats-on",
@@ -92,6 +111,13 @@ export const VENUES: Venue[] = [
     name: "Colours Hoxton",
     listingsUrl: "https://colourshoxton.com/live-club/",
     diceName: "Colours Hoxton",
+  },
+  {
+    id: "dome",
+    name: "The Dome",
+    listingsUrl: "https://www.domelondon.co.uk/whatson",
+    readSite: () =>
+      readSquarespace("https://www.domelondon.co.uk/whatson", "The Dome"),
   },
   {
     id: "electric-ballroom",
@@ -116,6 +142,23 @@ export const VENUES: Venue[] = [
     name: "Eventim Apollo",
     listingsUrl: "https://www.eventimapollo.com/events/",
     ticketmasterIds: ["KovZpZAtadaA"],
+  },
+  {
+    id: "fiddlers-elbow",
+    name: "The Fiddler's Elbow",
+    listingsUrl: "https://www.thefiddlerselbow.co.uk/whos-playing",
+    readSite: () =>
+      readSquarespace(
+        "https://www.thefiddlerselbow.co.uk/whos-playing",
+        "The Fiddler's Elbow",
+      ),
+  },
+  {
+    id: "finsbury",
+    name: "The Finsbury",
+    listingsUrl: "https://www.thefinsbury.co.uk/listings",
+    readSite: () =>
+      readSquarespace("https://www.thefinsbury.co.uk/listings", "The Finsbury"),
   },
   {
     id: "fox-and-firkin",
@@ -172,6 +215,12 @@ export const VENUES: Venue[] = [
     name: "Islington Assembly Hall",
     listingsUrl: "https://islingtonassemblyhall.co.uk/events/",
     ticketmasterIds: ["KovZ9177akf"],
+  },
+  {
+    id: "ivy-house",
+    name: "The Ivy House",
+    listingsUrl: "https://www.ivyhousenunhead.com/whats-on",
+    readSite: readIvyHouse,
   },
   {
     id: "koko",

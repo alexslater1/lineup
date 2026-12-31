@@ -2,7 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Listings } from "../gig.ts";
 import * as calendar from "./eventsCalendar.ts";
 import * as hope from "./hopeAndAnchor.ts";
+import { readWhatsOn } from "./ivyHouse.ts";
 import { type MothShow, readShows } from "./mothClub.ts";
+import * as squarespace from "./squarespace.ts";
 import { readEventsPage } from "./theSocial.ts";
 
 const billsIn = ({ gigs }: Listings) =>
@@ -188,5 +190,151 @@ describe("The Social", () => {
     expect(() => readEventsPage("<p>What's on</p>")).toThrow(
       "may have changed",
     );
+  });
+});
+
+describe("Squarespace", () => {
+  const event = (
+    title: string,
+    time: string,
+    extra = "",
+    state = "upcoming",
+  ) => `
+    <article class="eventlist-event eventlist-event--${state}">
+      ${extra}
+      <h1 class="eventlist-title">
+        <a href="/events/pale-kites" class="eventlist-title-link">${title}</a>
+      </h1>
+      <time class="event-date" datetime="2027-07-10">Sat, 10 Jul 2027</time>
+      ${time}
+      <div class="eventlist-description">
+        <p>PALE KITES plus support from TIN LARK live at The Hall</p>
+        <a href="https://example.com/band">Pale Kites</a>
+        <a href="https://example.com/tickets">BUY TICKETS</a>
+      </div>
+    </article>`;
+  const evening =
+    '<time class="event-time-24hr-start" datetime="2027-07-10">19:30</time>';
+  const read = (...events: string[]) =>
+    squarespace.readEventsPage(
+      events.join(""),
+      "https://example.com/events",
+      "The Hall",
+    );
+
+  it("reads an event", () => {
+    const listings = read(event("Pale Kites x Night Bus", evening));
+    expect(billsIn(listings)).toEqual([
+      ["Pale Kites", "Night Bus", "TIN LARK"],
+    ]);
+    expect(listings.gigs[0]).toMatchObject({
+      sourceId: "/events/pale-kites",
+      startsAt: "2027-07-10T18:30:00.000Z",
+      isDoorsTime: true,
+      ticketUrl: "https://example.com/tickets",
+    });
+  });
+
+  it.each([
+    '<span class="event-time-24hr"><time class="event-time-24hr">19:30</time></span>',
+    '<time class="event-time-localized-start">19:30</time><time class="event-time-localized-end">23:00</time>',
+    '<time class="event-time-localized">19:30</time><time class="event-time-localized">04:00</time>',
+  ])("finds the start in each layout", (time) => {
+    const { gigs } = read(event("Pale Kites", time));
+    expect(gigs[0].startsAt).toBe("2027-07-10T18:30:00.000Z");
+  });
+
+  it("goes by the site's labels", () => {
+    const labelled = (...labels: string[]) =>
+      event(
+        "Pale Kites",
+        evening,
+        `<div class="eventlist-cats">${labels.map((label) => `<a>${label}</a>`).join()}</div>`,
+      );
+    expect(
+      reasonsIn(read(labelled("club"), labelled("gig", "tribute"))),
+    ).toEqual(["club night", "tribute act"]);
+    expect(billsIn(read(labelled("gig")))).toHaveLength(1);
+  });
+
+  it("fails if there's nothing but past events", () => {
+    expect(() => read(event("Pale Kites", evening, "", "past"))).toThrow(
+      "may have changed",
+    );
+  });
+});
+
+describe("The Ivy House", () => {
+  const item = (
+    title: string,
+    description: string,
+    buttonText = "buy tickets",
+  ) => ({
+    title,
+    description,
+    button: { buttonText, buttonLink: "https://example.com/tickets" },
+  });
+  const read = (...userItems: object[]) => {
+    const sections = [{ typeName: "page" }, { userItems }];
+    const escaped = sections.map((section) =>
+      JSON.stringify(section).replaceAll('"', "&quot;"),
+    );
+    return readWhatsOn(
+      escaped
+        .map((json) => `<div data-current-context="${json}"></div>`)
+        .join(""),
+    );
+  };
+
+  it("reads a dated item", () => {
+    const listings = read(
+      item(
+        "New Songs: Pale Kites + Night Bus",
+        "<p>Fri 5 Mar / 19:30 / £13.50</p><p>Support from Tin Lark.</p>",
+      ),
+    );
+    expect(billsIn(listings)).toEqual([
+      ["Pale Kites", "Night Bus", "Tin Lark"],
+    ]);
+    expect(listings.gigs[0]).toMatchObject({
+      sourceId: "2027-03-05 New Songs: Pale Kites + Night Bus",
+      startsAt: "2027-03-05T19:30:00.000Z",
+      priceFrom: 1350,
+      ticketUrl: "https://example.com/tickets",
+    });
+  });
+
+  it("works out the year from the weekday", () => {
+    const { gigs } = read(
+      item("Pale Kites", "<p>Wed 5 Jan / 19:30 / £8</p>"),
+      item("Night Bus", "<p>Sun 28 Feb / 19:30 / £8</p>"), // over
+    );
+    expect(gigs.map(({ night }) => night)).toEqual(["2028-01-05"]);
+  });
+
+  it("doesn't take a table booking for tickets", () => {
+    const { gigs } = read(
+      item(
+        "Pale Kites",
+        "<p>Sun 7 Mar / 16:00 / Free Entry</p>",
+        "book a table",
+      ),
+    );
+    expect(gigs[0].ticketUrl).toBe("https://www.ivyhousenunhead.com/whats-on");
+  });
+
+  it("leaves out weekly events and those that aren't music", () => {
+    const listings = read(
+      item("Knitting", "<p>Every Monday at 7pm</p>"),
+      item("Lino Print Workshop", "<p>Fri 5 Mar / 19:00 / £20</p>"),
+      item("Laughs", "<p>Tue 9 Mar / £11 / 7pm</p><p>Songs and stand-up.</p>"),
+      item("Quiz", "<p>Wed 10 Mar / 20:00 / £2.50</p>"),
+    );
+    expect(listings.gigs).toEqual([]);
+    expect(reasonsIn(listings)).toEqual([
+      "not music",
+      "not music",
+      "quiz, jam or open mic",
+    ]);
   });
 });

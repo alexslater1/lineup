@@ -39,7 +39,7 @@ const RULES: Rule[] = [
   },
   {
     reason: "no artists named",
-    title: /\bpromotions$/i,
+    title: /\bpromotions$|^(?:nye|new year['’]?s eve)!?$/i,
   },
 ];
 

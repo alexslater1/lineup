@@ -68,9 +68,9 @@ describe("readSiteEvents", () => {
   it("only links to web pages, without tracking", () => {
     const linkFor = (ticketUrl: string) =>
       gigFrom("Pale Kites", { ticketUrl }).ticketUrl;
-    expect(linkFor("https://example.com/t?id=4&utm_source=x&fbclid=y")).toBe(
-      "https://example.com/t?id=4",
-    );
+    expect(
+      linkFor("https://example.com/t?id=4&utm_source=x&fbclid=y&sharer_id=z"),
+    ).toBe("https://example.com/t?id=4");
     expect(linkFor("javascript:alert(1)")).toBe("https://example.com/gigs/1");
     expect(linkFor("on the door")).toBe("https://example.com/gigs/1");
   });
