@@ -5,6 +5,11 @@ import { TRIBUTE, whyNotAGig } from "./notGigs.ts";
 import { mergeRepeats } from "./repeats.ts";
 import { actsInBill, tidyTitle } from "./title.ts";
 
+/** Only club nights open their doors this late. */
+export function isClubHours(doors: string): boolean {
+  return doors >= "22:00";
+}
+
 /** An event as a venue's own site gives it. */
 export interface SiteEvent {
   id: string;

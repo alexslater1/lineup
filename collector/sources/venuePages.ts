@@ -1,0 +1,203 @@
+import { type CheerioAPI, load } from "cheerio";
+import { fetchPage } from "../fetchPage.ts";
+import type { Listings } from "../gig.ts";
+import { isClubHours, readSiteEvents, type SiteEvent } from "../siteGigs.ts";
+import { dayIn, timeIn } from "../siteText.ts";
+
+/** Where things are on a venue's page, as selectors within each event. */
+export interface PageLayout {
+  venueName: string;
+  url: string;
+  event: string;
+  title: string;
+  date: string;
+  time?: string; // when it isn't with the date
+  link?: string; // to the event's own page
+  tickets?: string;
+  price?: string;
+  genres?: string;
+  label?: string; // says whether it's a gig
+  ignore?: string;
+  notInTitle?: RegExp;
+  notMusic?: RegExp;
+  nextPage?: (page: CheerioAPI) => string | undefined;
+}
+
+export const LEXINGTON: PageLayout = {
+  venueName: "The Lexington",
+  url: "https://www.thelexington.co.uk/events.php",
+  event: ".event-card",
+  title: ".event-title",
+  date: ".event-date",
+  link: ".event-title a",
+  tickets: ".pill-filled",
+  label: ".event-label",
+};
+
+export const WAITING_ROOM: PageLayout = {
+  venueName: "The Waiting Room",
+  url: "https://thewaitingroomn16.com/",
+  event: ".grid-item",
+  title: ".event_title",
+  date: ".date_time",
+  tickets: ".ticket_link",
+  label: ".latenight_gig",
+};
+
+export const DUBLIN_CASTLE: PageLayout = {
+  venueName: "The Dublin Castle",
+  url: "https://thedublincastle.com/",
+  event: ".listing_block1, .listing_block2",
+  title: ".listing_title",
+  date: ".listing_date",
+  time: ".listing_price",
+  tickets: ".listing_title a",
+  price: ".listing_price",
+  // The DJs between bands
+  notInTitle: /\s\+ (?:DJs?(?: [^+]+)?|[^+]+ DJs?)(?=\s\+|$)/gi,
+};
+
+// Village Underground's site is built the same way
+export const EARTH: PageLayout = {
+  venueName: "EartH",
+  url: "https://earthackney.co.uk/events/",
+  event: ".list--events__item",
+  title: ".list--events__item__title",
+  date: "time[itemprop=startDate]",
+  time: "time.time",
+  link: ".list--events__item__link a",
+  genres: ".listed-in",
+};
+
+export const VILLAGE_UNDERGROUND: PageLayout = {
+  ...EARTH,
+  venueName: "Village Underground",
+  url: "https://villageunderground.co.uk/events/",
+};
+
+export const FIGHTING_COCKS: PageLayout = {
+  venueName: "The Fighting Cocks",
+  url: "https://the-fighting-cocks.co.uk/gigs-events/",
+  event: "ul.eventinfo",
+  title: "h4",
+  date: ".eDate",
+  time: ".eTime",
+  link: "a.bttn",
+  notMusic:
+    /\bcomedy\b|\brockeoke\b|\bpool tournament\b|\bdungeons\b|\bdrink & draw\b|\bmovie crew\b/i,
+};
+
+export const PAPER_DRESS_VINTAGE: PageLayout = {
+  venueName: "Paper Dress Vintage",
+  url: "https://paperdressvintage.co.uk/by-night",
+  event: ".events__event",
+  title: "h4",
+  date: "p:first-of-type",
+  link: "a.events__event",
+  notInTitle: /^Deeper Cuts: /,
+};
+
+export const SPICE_OF_LIFE: PageLayout = {
+  venueName: "The Spice of Life",
+  url: "https://www.spiceoflifesoho.com/events/",
+  event: ".event-panel",
+  title: ".event-panel__title",
+  date: ".event-panel__subtitle",
+  tickets: ".button-primary--event",
+  notInTitle: /^Monday Lunchtime Jazz: | \(Tickets on the door only\)$/g,
+  notMusic: /\bcomedy\b|^new year['’]s eve (?:early|late) show\b/i,
+};
+
+export const CAFE_OTO: PageLayout = {
+  venueName: "Cafe OTO",
+  url: "https://www.cafeoto.co.uk/events/",
+  event: ".each-activity",
+  title: ".each-header a, .each-header .suffix",
+  date: ".each-header:first-child",
+  link: ".each-header a",
+  price: ".each-price",
+  notInTitle: /^(?:matinee|evening) – /i,
+  ignore: 'style, a[href="/membership/"]', // members' prices
+  nextPage: (page) => page("#iscroll_other a").attr("href"),
+};
+
+export const DINGWALLS: PageLayout = {
+  venueName: "Dingwalls",
+  url: "https://dingwalls.com/whats-on/",
+  event: ".type-gig",
+  title: "h1",
+  date: "p.elementor-heading-title",
+  link: "h1 a",
+  notMusic: /\bburlesque\b/i,
+  nextPage: (page) => {
+    // The last page links to one that isn't there
+    const more = page(".e-load-more-anchor");
+    return more.attr("data-page") === more.attr("data-max-page")
+      ? undefined
+      : more.attr("data-next-page");
+  },
+};
+
+export async function readVenuePage(layout: PageLayout): Promise<Listings> {
+  const events: SiteEvent[] = [];
+  let url: string | undefined = layout.url;
+  while (url) {
+    const page = load(await fetchPage(url));
+    events.push(...eventsOn(page, layout));
+    const next = layout.nextPage?.(page);
+    url = next && new URL(next, url).href;
+  }
+  return readSiteEvents(events, layout.venueName);
+}
+
+export function eventsOn(page: CheerioAPI, layout: PageLayout): SiteEvent[] {
+  if (layout.ignore) page(layout.ignore).remove();
+  return page(layout.event)
+    .toArray()
+    .flatMap((element) => {
+      const event = page(element);
+      const textOf = (selector?: string) =>
+        selector ? tidy(event.find(selector).text()) : "";
+      const linkTo = (selector?: string) => {
+        const href =
+          selector && event.find(selector).addBack(selector).attr("href");
+        return href ? URL.parse(href.trim(), layout.url) : null;
+      };
+
+      event.find(layout.title).find("br").replaceWith(" + ");
+      const parts = event.find(layout.title).toArray();
+      const title = tidy(parts.map((part) => page(part).text()).join(" "));
+      if (!title) return [];
+      const name = title.replace(layout.notInTitle ?? "", "");
+
+      const date = event.find(layout.date).first();
+      const day = dayIn(date.attr("datetime") ?? tidy(date.text()));
+      const doors = timeIn(textOf(layout.time ?? layout.date));
+      const link = linkTo(layout.link);
+      return {
+        id: link ? link.pathname + link.search : `${day} ${name}`,
+        title: name,
+        day,
+        doors,
+        genres: textOf(layout.genres).split(/,\s*/),
+        price: textOf(layout.price),
+        status: "scheduled" as const,
+        pageUrl: link?.href ?? layout.url,
+        ticketUrl: linkTo(layout.tickets)?.href ?? null,
+        support: [],
+        notAGig:
+          (layout.label ? labelReason(textOf(layout.label)) : null) ??
+          (layout.notMusic?.test(title) ? "not music" : null) ??
+          (doors && isClubHours(doors) ? "club night" : null),
+      };
+    });
+}
+
+function labelReason(label: string): string | null {
+  if (/^gig$/i.test(label)) return null;
+  return /^club$/i.test(label) ? "club night" : "not labelled as a gig";
+}
+
+function tidy(text: string): string {
+  return text.replace(/\s+/g, " ").trim();
+}

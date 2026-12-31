@@ -24,16 +24,20 @@ export function actsInTitle(title: string): string[] {
   return acts.length > 0 ? acts : [title.trim()];
 }
 
-// "Night Owls presents Pale Kites", "Loud Fridays #12: Pale Kites"
+// "Night Owls presents Pale Kites", "Loud Fridays #12: Pale Kites",
+// "Loud Week - Day Two - Pale Kites"
 const PROMOTER =
-  /^.*?\bpresents?\b[\s:.…–-]*(?=\S)|^.*#\d+[\s:.]*(?=\S)|^independ[ae]nt venue week[\s:–-]+(?=\S)/i;
-const IN_BRACKETS = /\s*[([][^)\]]*[)\]]/g;
+  /^.*?\bpresents?\b[\s:.…–-]*(?=\S)|^.*#\d+[\s:.]*(?=\S)|^(?:.*\bx\s+)?(?:independ[ae]nt venue week|ivw\d*)[\s:–-]+(?=\S)|^.*\s[-–]\s+(?:day|night) (?:\d+|one|two|three|four|five|six|seven)\s+[-–]\s+(?=\S)/i;
+const IN_BRACKETS = /\s*[([][^)\]]*[)\]](?!\w)/g; // not "T(i)n Lark"
 const BETWEEN_ACTS = /\s*,\s*|\s+plus\s+|\s+x\s+/i;
 /** The end of a list of acts, but not "Tin Lark and the Moths". */
 export const LAST_AND = /\s+(?:&|and)\s+(?!the\b)/i;
-// "Pale Kites UK Tour", "Pale Kites Farewell Show"
+// "Pale Kites UK Tour", "Pale Kites Farewell Show", "Pale Kites Album Launch"
 const OCCASION =
-  /\s+(?:(?:uk|european|world)\s+tour|(?:headline|farewell|goodbye)\s+show|headline)$/i;
+  /\s+(?:(?:uk|european|world)\s+tour|(?:headline|farewell|goodbye)\s+show|headline|(?:album|ep|single)\s+launch(?:\s+(?:party|show))?)$/i;
+const IN_QUOTES = /\s+(?:“[^”]+”|‘[^’]+’)$/; // the show's name
+const GUEST = /^(?:very\s+)?special\s+guests?\s+(?=\S)/i;
+const SPACED_DASH = /\s+[-–—]\s+/;
 const SPACED_SLASH = /\s+\/\s*|\s*\/\s+/;
 const ANY_SLASH = /\s*\/+\s*/;
 
@@ -45,9 +49,12 @@ export function actsInBill(title: string): string[] {
   const bill = title.replace(IN_BRACKETS, "").replace(PROMOTER, "").trim();
   // One slash could be in a name, such as AC/DC
   const slash = bill.split("/").length > 2 ? ANY_SLASH : SPACED_SLASH;
+  // "Pale Kites – Night Bus – Tin Lark – Moth", as fewer could be a subtitle
+  const isDashed = bill.split(SPACED_DASH).length > 3;
   const split = (text: string) =>
     text
       .split(SEPARATOR)
+      .flatMap((part) => (isDashed ? part.split(SPACED_DASH) : [part]))
       .flatMap((part) => part.split(slash))
       .flatMap((part) => part.split(BETWEEN_ACTS))
       .flatMap((part, i, parts) =>
@@ -65,7 +72,9 @@ export function actsInBill(title: string): string[] {
       part
         .replace(AFTER_NAME, "")
         .replace(IN_LONDON, "")
-        .replace(/:$/, "")
+        .replace(/\s*[:–-]$/, "")
+        .replace(IN_QUOTES, "")
+        .replace(GUEST, "")
         .replace(/\s+live$/i, "")
         .replace(OCCASION, "")
         .trim(),

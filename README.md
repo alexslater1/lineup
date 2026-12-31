@@ -8,7 +8,7 @@ The site is at [alexslater1.github.io/lineup](https://alexslater1.github.io/line
 
 Picking a gig opens it, with each artist's Spotify player or a link to search for them. Full songs need you to be logged in to Spotify in that browser, otherwise it plays short clips. Nothing loads from Spotify until you press Listen.
 
-A job on GitHub saves the listings to a database every night, and the site reads them from there. They come from Ticketmaster's [Discovery API](https://developer.ticketmaster.com/products-and-docs/apis/discovery-api/v2/) for 38 venues, from [DICE](https://dice.fm/) for six, and from the venue's own site for another 12. DICE gave permission for this project to read its six venues once a day, so please ask them before doing the same. The job leaves out tribute acts, club nights, DJ sets, comedy and repeats. If it's unclear, the gig is kept. The venues are in `collector/venues.ts`.
+A job on GitHub saves the listings to a database every night, and the site reads them from there. They come from Ticketmaster's [Discovery API](https://developer.ticketmaster.com/products-and-docs/apis/discovery-api/v2/) for 38 venues, from [DICE](https://dice.fm/) for six, and from the venue's own site for another 22. DICE gave permission for this project to read its six venues once a day, so please ask them before doing the same. The job leaves out tribute acts, club nights, DJ sets, comedy and repeats. If it's unclear, the gig is kept. The venues are in `collector/venues.ts`.
 
 A venue's own site is read at most once a day, slowly, and only where its `robots.txt` allows it. These sites give the time doors open, and they often list everyone playing in the title or description, so some line-ups are worked out from those and can be wrong.
 

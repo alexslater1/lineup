@@ -1,11 +1,14 @@
+import { load } from "cheerio";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Listings } from "../gig.ts";
+import { readSiteEvents } from "../siteGigs.ts";
 import * as calendar from "./eventsCalendar.ts";
 import * as hope from "./hopeAndAnchor.ts";
 import { readWhatsOn } from "./ivyHouse.ts";
 import { type MothShow, readShows } from "./mothClub.ts";
 import * as squarespace from "./squarespace.ts";
 import { readEventsPage } from "./theSocial.ts";
+import * as pages from "./venuePages.ts";
 
 const billsIn = ({ gigs }: Listings) =>
   gigs.map(({ artists }) => artists.map(({ name }) => name));
@@ -336,5 +339,192 @@ describe("The Ivy House", () => {
       "not music",
       "quiz, jam or open mic",
     ]);
+  });
+});
+
+describe("venue pages", () => {
+  const read = (layout: pages.PageLayout, html: string) =>
+    readSiteEvents(pages.eventsOn(load(html), layout), "The Hall");
+
+  it("goes by The Lexington's labels", () => {
+    const card = (label: string, title: string) => `
+      <article class="event-card">
+        <a href="./event.php?id=7">${label}</a>
+        <p class="event-date">Fri 5th March · 7:30pm</p>
+        <h2 class="event-title"><a href="./event.php?id=7">${title}</a></h2>
+        <a href="https://example.com/tickets" class="pill-filled">Tickets</a>
+      </article>`;
+    const listings = read(
+      pages.LEXINGTON,
+      card('<span class="event-label">Gig</span>', "Pale Kites, Moth ") +
+        card('<span class="event-label club">Club</span>', "Loud Club") +
+        card("", "Open"),
+    );
+    expect(billsIn(listings)).toEqual([["Pale Kites", "Moth"]]);
+    expect(listings.gigs[0]).toMatchObject({
+      sourceId: "/event.php?id=7",
+      startsAt: "2027-03-05T19:30:00.000Z",
+      ticketUrl: "https://example.com/tickets",
+    });
+    expect(reasonsIn(listings)).toEqual([
+      "club night",
+      "not labelled as a gig",
+    ]);
+  });
+
+  it("skips The Waiting Room's empty blocks", () => {
+    const listings = read(
+      pages.WAITING_ROOM,
+      `<div class="grid-item">
+        <div class="date_time">Friday, March 05, 19:30</div>
+        <div class="event_title">Pale Kites</div>
+        <a href="https://example.com/tickets" class="ticket_link">Tickets</a>
+        <div class="latenight_gig">GIG</div>
+      </div>
+      <div class="grid-item"><div class="event_title"></div></div>`,
+    );
+    expect(listings.leftOut).toEqual([]);
+    expect(listings.gigs[0]).toMatchObject({
+      sourceId: "2027-03-05 Pale Kites",
+      startsAt: "2027-03-05T19:30:00.000Z",
+    });
+  });
+
+  it("reads The Dublin Castle's bands without the DJs", () => {
+    const listings = read(
+      pages.DUBLIN_CASTLE,
+      `<div class="listing_block1">
+        <div class="listing_date">Fri, 05 Mar 2027</div>
+        <div class="listing_title"><a href="https://example.com/">
+          Pale Kites <br> Moth <br> DJ Tin Lark <br> Night Bus <br> DJ
+        </a></div>
+        <div class="listing_price">Doors 7.15<br>£12 on the door</div>
+      </div>`,
+    );
+    expect(billsIn(listings)).toEqual([["Pale Kites", "Moth", "Night Bus"]]);
+    expect(listings.gigs[0]).toMatchObject({
+      startsAt: "2027-03-05T19:15:00.000Z",
+      priceFrom: 1200,
+    });
+  });
+
+  it("leaves out late nights at Village Underground", () => {
+    const item = (title: string, times: string) => `
+      <li class="list--events__item">
+        <time itemprop="startDate" datetime="2027-03-05T19:00:00+00:00">Fri 5 Mar</time>
+        <time class="time">• ${times}</time>
+        <h3 class="list--events__item__title">${title}</h3>
+        <div class="listed-in">indie, folk</div>
+        <div class="list--events__item__link"><a href="/events/kites/">More</a></div>
+      </li>`;
+    const listings = read(
+      pages.VILLAGE_UNDERGROUND,
+      item("Pale Kites", "19.00 — 23.00") + item("Moth", "23.00 — 05.00"),
+    );
+    expect(billsIn(listings)).toEqual([["Pale Kites"]]);
+    expect(listings.gigs[0]).toMatchObject({
+      startsAt: "2027-03-05T19:00:00.000Z",
+      genre: "indie, folk",
+      ticketUrl: "https://villageunderground.co.uk/events/kites/",
+    });
+    expect(reasonsIn(listings)).toEqual(["club night"]);
+  });
+
+  it("reads Paper Dress Vintage, where the whole event is a link", () => {
+    const listings = read(
+      pages.PAPER_DRESS_VINTAGE,
+      `<a href="https://paperdressvintage.co.uk/?p=7" class="events__event">
+        <p>Fri 5 Mar</p>
+        <h4>Deeper Cuts: Pale Kites</h4>
+        <p>Tickets available here</p>
+      </a>`,
+    );
+    expect(billsIn(listings)).toEqual([["Pale Kites"]]);
+    expect(listings.gigs[0]).toMatchObject({
+      sourceId: "/?p=7",
+      night: "2027-03-05",
+      startsAt: null,
+    });
+  });
+
+  it("leaves out comedy at The Fighting Cocks and The Spice of Life", () => {
+    const cocks = read(
+      pages.FIGHTING_COCKS,
+      `<ul class="eventinfo">
+        <h4>Loud Comedy – Pale Kites</h4>
+        <li class="eDate">05/03/2027</li>
+        <li class="eTime">7PM START / 6:30PM SET UP</li>
+      </ul>`,
+    );
+    const spice = read(
+      pages.SPICE_OF_LIFE,
+      `<div class="event-panel">
+        <h3 class="event-panel__title">Friday Night Comedy, 7PM</h3>
+        <p class="event-panel__subtitle">Friday 5th March</p>
+      </div>
+      <div class="event-panel">
+        <h3 class="event-panel__title">Monday Lunchtime Jazz: Moth (Tickets on the door only)</h3>
+        <p class="event-panel__subtitle">Monday 8th March</p>
+      </div>`,
+    );
+    expect(reasonsIn(cocks)).toEqual(["not music"]);
+    expect(reasonsIn(spice)).toEqual(["not music"]);
+    expect(billsIn(spice)).toEqual([["Moth"]]);
+  });
+
+  it("reads Cafe OTO's players, but not its members' prices", () => {
+    const html = `
+      <div class="each-activity">
+        <div class="each-header"><p>Friday 5 March 2027, 8.30–11pm</p></div>
+        <div class="each-header"><p>
+          <span class="prefix">Night Owls:</span>
+          <a href="/events/pale-kites/">Pale Kites + Moth</a>
+          <span class="suffix">w/ Tin Lark</span>
+        </p></div>
+        <div class="each-price">
+          <style>.each-price { padding: 5px }</style>
+          <span>£14</span> <span><a href="#">£12 Advance</a></span>
+          <span><a href="/membership/">FREE FOR MEMBERS</a></span>
+        </div>
+      </div>
+      <div id="iscroll_other"><a href="?page=2"></a></div>`;
+    const listings = read(pages.CAFE_OTO, html);
+    expect(billsIn(listings)).toEqual([["Pale Kites", "Moth", "Tin Lark"]]);
+    expect(listings.gigs[0]).toMatchObject({
+      startsAt: "2027-03-05T20:30:00.000Z",
+      priceFrom: 1200,
+      priceTo: 1400,
+    });
+    expect(pages.CAFE_OTO.nextPage?.(load(html))).toBe("?page=2");
+  });
+
+  it("uses the listings page when a ticket link is mistyped", () => {
+    const { gigs } = read(
+      pages.SPICE_OF_LIFE,
+      `<div class="event-panel">
+        <h3 class="event-panel__title">Pale Kites</h3>
+        <p class="event-panel__subtitle">Friday 5th March</p>
+        <a href="https://" class="button-primary--event">Book Tickets</a>
+      </div>`,
+    );
+    expect(gigs[0].ticketUrl).toBe("https://www.spiceoflifesoho.com/events/");
+  });
+
+  it("stops at Dingwalls' last page", () => {
+    const next = (page: number) =>
+      pages.DINGWALLS.nextPage?.(
+        load(
+          `<div class="e-load-more-anchor" data-page="${page}" data-max-page="2" data-next-page="/whats-on/${page + 1}/"></div>`,
+        ),
+      );
+    expect([next(1), next(2)]).toEqual(["/whats-on/2/", undefined]);
+  });
+
+  it("fails on an empty or changed page", () => {
+    expect(() => read(pages.LEXINGTON, "<p>What's on</p>")).toThrow(
+      "may have changed",
+    );
+    const undated = `<div class="type-gig"><h1><a href="/gig/moth/">Moth</a></h1></div>`;
+    expect(() => read(pages.DINGWALLS, undated)).toThrow("may have changed");
   });
 });

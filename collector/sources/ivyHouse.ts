@@ -1,8 +1,8 @@
 import { load } from "cheerio";
-import { shortDate, tonight } from "../../src/lib/dates.ts";
 import { fetchPage } from "../fetchPage.ts";
 import type { Listings } from "../gig.ts";
 import { readSiteEvents, type SiteEvent } from "../siteGigs.ts";
+import { dayIn } from "../siteText.ts";
 import { paragraphsIn, supportIn } from "../support.ts";
 
 const EVENTS_URL = "https://www.ivyhousenunhead.com/whats-on";
@@ -44,7 +44,7 @@ function eventFrom({ title, description, button }: ListItem): SiteEvent | null {
   const [[about], ...rest] = [...paragraphsIn(description ?? ""), [""]];
   const date = about.match(DATE_LINE);
   if (!date) return null;
-  const day = nearestDay(date[0]);
+  const day = dayIn(date[0]);
   const isTicketLink = /\btickets?\b/i.test(button?.buttonText ?? "");
   return {
     id: `${day} ${title}`,
@@ -61,13 +61,4 @@ function eventFrom({ title, description, button }: ListItem): SiteEvent | null {
       ? "not music"
       : null,
   };
-}
-
-/** The day nearest to now that fits "Fri 5 Mar", as no year is given. */
-function nearestDay(date: string): string | null {
-  const thisYear = Number(tonight().slice(0, 4));
-  const days = [thisYear, thisYear + 1, thisYear - 1].map((year) =>
-    new Date(`${date.slice(4)} ${year} UTC`).toISOString().slice(0, 10),
-  );
-  return days.find((day) => shortDate(day) === date) ?? null;
 }

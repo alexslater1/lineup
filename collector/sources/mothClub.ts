@@ -1,6 +1,7 @@
 import { fetchPage } from "../fetchPage.ts";
 import type { Listings } from "../gig.ts";
-import { readSiteEvents, type SiteEvent } from "../siteGigs.ts";
+import { isClubHours, readSiteEvents, type SiteEvent } from "../siteGigs.ts";
+import { dayIn, timeIn } from "../siteText.ts";
 
 // What the venue's All Events page loads as it's scrolled. The page itself only
 // has the 50 shows added last.
@@ -24,10 +25,8 @@ const DATE =
   /\s*\b(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun) (\d{1,2} [A-Z][a-z]{2} \d{4})\b.*$/;
 const ABOUT =
   /^(?<bill>.+?) at MOTH Club, Hackney, London, [^.]+\.(?: (?!Doors)(?<genres>[^.]+)\.)?/;
-const DOORS = /\bDoors (\d{1,2})(?:[:.](\d{2}))?(am|pm)\b/;
+const DOORS = /\bDoors \d[\d:.]*(?:am|pm)\b/;
 const SUPPORT = /\. With (.+?)\.(?:\s|$)/;
-
-const LATE = "22:00"; // only club nights open their doors after this
 
 export async function readMothClub(): Promise<Listings> {
   const shows: MothShow[] = [];
@@ -47,12 +46,12 @@ export function readShows(shows: MothShow[]): Listings {
 function eventFrom(show: MothShow): SiteEvent {
   const about = show.excerpt.match(ABOUT)?.groups;
   const genres = about?.genres?.split(/,\s*/) ?? [];
-  const doors = doorsIn(show.excerpt);
+  const doors = timeIn(show.excerpt.match(DOORS)?.[0] ?? "");
   const pageUrl = `https://mothclub.co.uk/${show.url}`;
   return {
     id: String(show.id),
     title: about?.bill ?? show.title_no_html.replace(DATE, ""),
-    day: dayIn(show.title_no_html),
+    day: dayIn(show.title_no_html.match(DATE)?.[1] ?? ""),
     doors,
     genres,
     price: "",
@@ -62,19 +61,6 @@ function eventFrom(show: MothShow): SiteEvent {
     support: supportIn(show.excerpt),
     notAGig: whyLeftOut(genres, doors),
   };
-}
-
-function dayIn(title: string): string | null {
-  const date = title.match(DATE)?.[1];
-  return date ? new Date(`${date} UTC`).toISOString().slice(0, 10) : null;
-}
-
-function doorsIn(excerpt: string): string | null {
-  const match = excerpt.match(DOORS);
-  if (!match) return null;
-  const [, hour, minutes = "00", half] = match;
-  const hours = (Number(hour) % 12) + (half === "pm" ? 12 : 0);
-  return `${String(hours).padStart(2, "0")}:${minutes}`;
 }
 
 function supportIn(excerpt: string): string[] {
@@ -88,5 +74,5 @@ function supportIn(excerpt: string): string[] {
 function whyLeftOut(genres: string[], doors: string | null): string | null {
   if (genres.some((genre) => /\bcomedy\b/i.test(genre))) return "not music";
   if (genres.some((genre) => /\bnight$/i.test(genre))) return "club night";
-  return doors && doors >= LATE ? "club night" : null;
+  return doors && isClubHours(doors) ? "club night" : null;
 }

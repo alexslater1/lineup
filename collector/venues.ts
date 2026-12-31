@@ -5,6 +5,7 @@ import { readIvyHouse } from "./sources/ivyHouse.ts";
 import { readMothClub } from "./sources/mothClub.ts";
 import { readSquarespace } from "./sources/squarespace.ts";
 import { readTheSocial } from "./sources/theSocial.ts";
+import * as pages from "./sources/venuePages.ts";
 
 interface VenueDetails {
   id: string;
@@ -107,10 +108,22 @@ export const VENUES: Venue[] = [
     ticketmasterIds: ["KovZpZAn1AAA"],
   },
   {
+    id: "cafe-oto",
+    name: "Cafe OTO",
+    listingsUrl: "https://www.cafeoto.co.uk/events/",
+    readSite: () => pages.readVenuePage(pages.CAFE_OTO),
+  },
+  {
     id: "colours-hoxton",
     name: "Colours Hoxton",
     listingsUrl: "https://colourshoxton.com/live-club/",
     diceName: "Colours Hoxton",
+  },
+  {
+    id: "dingwalls",
+    name: "Dingwalls",
+    listingsUrl: "https://dingwalls.com/whats-on/",
+    readSite: () => pages.readVenuePage(pages.DINGWALLS),
   },
   {
     id: "dome",
@@ -118,6 +131,18 @@ export const VENUES: Venue[] = [
     listingsUrl: "https://www.domelondon.co.uk/whatson",
     readSite: () =>
       readSquarespace("https://www.domelondon.co.uk/whatson", "The Dome"),
+  },
+  {
+    id: "dublin-castle",
+    name: "The Dublin Castle",
+    listingsUrl: "https://thedublincastle.com/",
+    readSite: () => pages.readVenuePage(pages.DUBLIN_CASTLE),
+  },
+  {
+    id: "earth",
+    name: "EartH",
+    listingsUrl: "https://earthackney.co.uk/events/",
+    readSite: () => pages.readVenuePage(pages.EARTH),
   },
   {
     id: "electric-ballroom",
@@ -152,6 +177,12 @@ export const VENUES: Venue[] = [
         "https://www.thefiddlerselbow.co.uk/whos-playing",
         "The Fiddler's Elbow",
       ),
+  },
+  {
+    id: "fighting-cocks",
+    name: "The Fighting Cocks",
+    listingsUrl: "https://the-fighting-cocks.co.uk/gigs-events/",
+    readSite: () => pages.readVenuePage(pages.FIGHTING_COCKS),
   },
   {
     id: "finsbury",
@@ -227,6 +258,12 @@ export const VENUES: Venue[] = [
     name: "KOKO",
     listingsUrl: "https://www.koko.co.uk/whats-on",
     ticketmasterIds: ["KovZ91777W7"],
+  },
+  {
+    id: "lexington",
+    name: "The Lexington",
+    listingsUrl: "https://www.thelexington.co.uk/events.php",
+    readSite: () => pages.readVenuePage(pages.LEXINGTON),
   },
   {
     id: "lower-third",
@@ -316,6 +353,12 @@ export const VENUES: Venue[] = [
     ticketmasterIds: ["KovZ9177yOV"],
   },
   {
+    id: "paper-dress-vintage",
+    name: "Paper Dress Vintage",
+    listingsUrl: "https://paperdressvintage.co.uk/by-night",
+    readSite: () => pages.readVenuePage(pages.PAPER_DRESS_VINTAGE),
+  },
+  {
     id: "roundhouse",
     name: "Roundhouse",
     listingsUrl: "https://www.roundhouse.org.uk/whats-on/",
@@ -344,6 +387,12 @@ export const VENUES: Venue[] = [
     name: "The Social",
     listingsUrl: "https://www.thesocial.com/events/",
     readSite: readTheSocial,
+  },
+  {
+    id: "spice-of-life",
+    name: "The Spice of Life",
+    listingsUrl: "https://www.spiceoflifesoho.com/events/",
+    readSite: () => pages.readVenuePage(pages.SPICE_OF_LIFE),
   },
   {
     id: "st-matthias-church",
@@ -389,5 +438,17 @@ export const VENUES: Venue[] = [
     name: "Union Chapel",
     listingsUrl: "https://unionchapel.org.uk/venue/whats-on",
     ticketmasterIds: ["KovZ9177ko0"],
+  },
+  {
+    id: "village-underground",
+    name: "Village Underground",
+    listingsUrl: "https://villageunderground.co.uk/events/",
+    readSite: () => pages.readVenuePage(pages.VILLAGE_UNDERGROUND),
+  },
+  {
+    id: "waiting-room",
+    name: "The Waiting Room",
+    listingsUrl: "https://thewaitingroomn16.com/",
+    readSite: () => pages.readVenuePage(pages.WAITING_ROOM),
   },
 ];
