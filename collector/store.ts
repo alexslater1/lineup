@@ -170,9 +170,13 @@ export interface UncheckedArtist {
   match_name: string;
 }
 
-/** Artists with no Spotify page who haven't been looked up, soonest gig first. */
+/**
+ * Artists playing at these venues with no Spotify page who haven't been looked
+ * up, soonest gig first.
+ */
 export async function uncheckedArtists(
   query: Query,
+  venueIds: string[],
   limit: number,
 ): Promise<UncheckedArtist[]> {
   const artists = await query(
@@ -181,10 +185,11 @@ export async function uncheckedArtists(
       join lineup.gig_artists on artist_id = artists.id
       join lineup.gigs on gigs.id = gig_id
       where spotify_id is null and spotify_checked_at is null
+        and venue_id in (select jsonb_array_elements_text($1::text::jsonb))
       group by artists.id
       order by min(night), artists.id
-      limit $1::text::integer`,
-    [String(limit)],
+      limit $2::text::integer`,
+    [JSON.stringify(venueIds), String(limit)],
   );
   return artists as UncheckedArtist[];
 }

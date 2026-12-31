@@ -27,6 +27,7 @@ const spotifyClientSecret = setting("SPOTIFY_CLIENT_SECRET");
 const canReadDice = process.argv.includes("--dice");
 
 const sql = postgres(databaseUrl, { max: 1 });
+const venuesRead: string[] = [];
 const trackIds = new Map<string, string>(); // by the artist's match name
 
 try {
@@ -70,6 +71,7 @@ async function updateVenue(venue: Venue): Promise<string> {
       gigs,
     ),
   );
+  venuesRead.push(venue.id);
   gigs.forEach(noteTrack);
   return `${gigs.length} gigs, ${leftOut.length} left out`;
 }
@@ -89,7 +91,9 @@ function noteTrack({ spotifyTrackId, artists }: Gig): void {
 
 async function lookUpArtists(): Promise<void> {
   const query = queryWith(sql);
-  const artists = await uncheckedArtists(query, LOOKUPS_PER_RUN);
+  // Each artist is looked up once, so those at a venue that wasn't read wait
+  // for a run that has their tracks
+  const artists = await uncheckedArtists(query, venuesRead, LOOKUPS_PER_RUN);
   if (artists.length === 0) return;
 
   const token = await logIn(spotifyClientId, spotifyClientSecret);

@@ -237,7 +237,7 @@ describe("claimDailyRead", () => {
 
 describe("uncheckedArtists", () => {
   const namesToCheck = async (limit = 10) =>
-    (await uncheckedArtists(query, limit)).map(({ name }) => name);
+    (await uncheckedArtists(query, [HALL.id], limit)).map(({ name }) => name);
 
   it("gives artists without a page, soonest gig first", async () => {
     const listed = act("Tin Lark", { spotifyId: SPOTIFY_ID });
@@ -270,6 +270,14 @@ describe("uncheckedArtists", () => {
         { spotify_id: null, spotify_is_guess: false },
       ]),
     );
+  });
+
+  it("leaves out artists only playing at other venues", async () => {
+    await saveAtHall(gig("a"));
+    await saveGigs(query, ATTIC.id, "dice", [
+      gig("b", { artists: [act("Night Bus")] }),
+    ]);
+    expect(await namesToCheck()).toEqual(["Pale Kites"]);
   });
 
   it("leaves out artists with nothing coming up", async () => {
