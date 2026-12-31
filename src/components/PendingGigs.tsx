@@ -96,7 +96,15 @@ function PendingGig({ gig, venue, onWent, onMissed }: PendingGigProps) {
         role="group"
         aria-label={`Did you go to ${name}?`}
       >
-        <button type="button" disabled={saving} onClick={() => save(onWent)}>
+        <button
+          type="button"
+          disabled={saving}
+          onClick={(event) => {
+            // The next gig moves up once this one is saved, so the second
+            // press of a double one would land on that
+            if (event.detail <= 1) save(onWent);
+          }}
+        >
           I went
         </button>
         <button type="button" disabled={saving} onClick={confirmMissed}>

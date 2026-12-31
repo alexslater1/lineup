@@ -55,4 +55,11 @@ describe("keepLatest", () => {
     expect(shown.mock.calls).toEqual([["new"]]);
     expect(failed).not.toHaveBeenCalled();
   });
+
+  it("lets the caller wait until the answer is shown", async () => {
+    const shown = vi.fn();
+    const load = keepLatest(() => Promise.resolve("new"), shown, vi.fn());
+    await load();
+    expect(shown).toHaveBeenCalledWith("new");
+  });
 });

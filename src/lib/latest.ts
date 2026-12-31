@@ -6,7 +6,7 @@ export function keepLatest<T>(
   load: () => Promise<T>,
   onLoaded: (loaded: T) => void,
   onFailed: (error: unknown) => void,
-): () => void {
+): () => Promise<void> {
   let calls = 0;
   let finished = 0;
 
@@ -19,6 +19,6 @@ export function keepLatest<T>(
         finished = call;
         show(value);
       };
-    load().then(ifLatest(onLoaded), ifLatest(onFailed));
+    return load().then(ifLatest(onLoaded), ifLatest(onFailed));
   };
 }
