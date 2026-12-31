@@ -65,6 +65,27 @@ describe("readSiteEvents", () => {
     expect(gigFrom("** NEW DATE** Pale Kites").status).toBe("rescheduled");
   });
 
+  it("doesn't take a notice of a change for an act", () => {
+    for (const title of ["CANCELLED: Pale Kites", "Pale Kites POSTPONED"]) {
+      const gig = gigFrom(title);
+      expect(gig.title).toBe("Pale Kites");
+      expect(gig.artists.map(({ name }) => name)).toEqual(["Pale Kites"]);
+    }
+  });
+
+  it("tells apart the nights of a run that share one page", () => {
+    const { gigs } = read(
+      event("Pale Kites"),
+      event("Pale Kites", { day: "2027-03-06" }),
+      event("Moth", { id: "2" }),
+    );
+    expect(gigs.map(({ sourceId }) => sourceId).sort()).toEqual([
+      "1 2027-03-05",
+      "1 2027-03-06",
+      "2",
+    ]);
+  });
+
   it("only links to web pages, without tracking", () => {
     const linkFor = (ticketUrl: string) =>
       gigFrom("Pale Kites", { ticketUrl }).ticketUrl;

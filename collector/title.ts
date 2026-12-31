@@ -94,9 +94,11 @@ export function actsInBill(title: string): string[] {
 }
 
 const IN_ASTERISKS = /\*+[^*]+\*+/g; // "**SOLD OUT** Pale Kites"
-const SOLD_OUT = /^sold out\b[\s:!–-]*|[\s:–-]*[([]?\bsold out\b[)\]!]*$/gi;
+// "CANCELLED: Pale Kites", "Pale Kites (sold out)"
+const NOTICE =
+  /^[([]?(?:sold out|cancell?ed|postponed|rescheduled|new date)\b[)\]\s:!–-]*|[\s:–-]*[([]?\b(?:sold out|cancell?ed|postponed|rescheduled|new date)[)\]!]*$/gi;
 
-/** A title without the venue's name or notes on tickets. */
+/** A title without the venue's name, or notes on tickets and changes. */
 export function tidyTitle(title: string, venueName: string): string {
   const name = venueName
     .replace(/^the /i, "")
@@ -108,7 +110,7 @@ export function tidyTitle(title: string, venueName: string): string {
   );
   const tidied = title
     .replace(IN_ASTERISKS, " ")
-    .replace(SOLD_OUT, "")
+    .replace(NOTICE, "")
     .replace(atVenue, "")
     .replace(/\s+/g, " ")
     .trim();

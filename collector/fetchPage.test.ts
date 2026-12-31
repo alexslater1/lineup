@@ -53,6 +53,17 @@ describe("fetchPage", () => {
     expect(starts).toHaveLength(1);
   });
 
+  it("gives up on a site whose pages never end", async () => {
+    serve({ "/robots.txt": new Response(""), "/gigs": new Response("gigs") });
+    const readOn = async () => {
+      for (;;) await fetchPage("https://endless.example/gigs");
+    };
+    const reading = expect(readOn()).rejects.toThrow("too many pages");
+    await vi.runAllTimersAsync();
+    await reading;
+    expect(starts).toHaveLength(41); // with robots.txt
+  });
+
   it("reads a site that has no robots.txt", async () => {
     serve({
       "/robots.txt": new Response("", { status: 404 }),

@@ -71,7 +71,19 @@ export function readSiteEvents(
   if (!canBeEmpty && ![...gigs, ...leftOut].some(({ night }) => night)) {
     throw new Error("No events were found, so the site may have changed");
   }
-  return mergeRepeats(gigs, leftOut);
+  const listings = mergeRepeats(gigs, leftOut);
+  return { ...listings, gigs: withOwnIds(listings.gigs) };
+}
+
+/** Adds the night to an ID that several gigs share, as a run can have one page. */
+function withOwnIds(gigs: Gig[]): Gig[] {
+  const isShared = (id: string) =>
+    gigs.filter(({ sourceId }) => sourceId === id).length > 1;
+  return gigs.map((gig) =>
+    isShared(gig.sourceId)
+      ? { ...gig, sourceId: `${gig.sourceId} ${gig.night}` }
+      : gig,
+  );
 }
 
 function artistsOf(title: string, support: string[]): Gig["artists"] {

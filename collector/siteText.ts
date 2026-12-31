@@ -50,7 +50,9 @@ function swapped(match: RegExpMatchArray | null): string[] | null {
   return match && [match[0], match[2], match[1]];
 }
 
-const TIME = /\b(\d{1,2})(?:[:.](\d{2})(?:\s*(am|pm)\b)?|\s*(am|pm)\b)/i;
+// Not the "19.04" in "£19.04"
+const TIME =
+  /(?<![£\d.])([01]?\d|2[0-3])(?:[:.](\d{2})(?:\s*(am|pm)\b)?|\s*(am|pm)\b)/i;
 
 /** The first time in a site's text, as "HH:MM". */
 export function timeIn(text: string): string | null {

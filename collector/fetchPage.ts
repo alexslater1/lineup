@@ -2,8 +2,13 @@ import { parseRobots, type Robots } from "./robots.ts";
 
 const SHORTEST_GAP = 2; // seconds between requests to one site
 
+// Far more than any site has. It stops one whose pages never end from using up
+// the daily job's time
+const MOST_PAGES = 40;
+
 const robotsBySite = new Map<string, Promise<Robots>>();
 const lastStarts = new Map<string, number>();
+const pagesRead = new Map<string, number>();
 
 /**
  * Reads a page or feed from a venue's site, as slowly as its robots.txt asks.
@@ -16,6 +21,10 @@ export async function fetchPage(url: string): Promise<string> {
   if (!robots.allows(pathname + search)) {
     throw new Error(`${host}'s robots.txt rules out ${pathname}`);
   }
+
+  const count = (pagesRead.get(origin) ?? 0) + 1;
+  if (count > MOST_PAGES) throw new Error(`${host} has too many pages`);
+  pagesRead.set(origin, count);
 
   const response = await request(url, robots.crawlDelay);
   if (!response.ok) throw new Error(`${host} answered ${response.status}`);

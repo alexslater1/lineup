@@ -39,6 +39,9 @@ describe("timeIn", () => {
     ["7PM START / 6:30PM SET UP", "19:00"],
     ["• 09.00 — 05.00", "09:00"],
     ["19:30 - 23:00", "19:30"],
+    ["£9.50, 7pm", "19:00"],
+    ["From £19.04", null],
+    ["£125.00", null],
     ["Friday, 5th March 2027", null],
   ])("reads %s", (text, time) => {
     expect(timeIn(text)).toBe(time);
