@@ -1,0 +1,228 @@
+import type { PGlite } from "@electric-sql/pglite";
+import { beforeEach, describe, expect, it } from "vitest";
+import { createTestDatabase } from "../db/testDatabase.ts";
+import type { Gig, GigArtist } from "./gig.ts";
+import { claimDailyRead, type Query, saveGigs, saveVenues } from "./store.ts";
+import type { Venue } from "./venues.ts";
+
+const HALL: Venue = {
+  id: "hall",
+  name: "The Hall",
+  listingsUrl: "https://example.com/hall",
+  ticketmasterIds: ["venue-1"],
+};
+const ATTIC: Venue = {
+  id: "attic",
+  name: "The Attic",
+  listingsUrl: "https://example.com/attic",
+  diceName: "The Attic",
+};
+const SPOTIFY_ID = "0000000000000000000001";
+
+let db: PGlite;
+let query: Query;
+
+beforeEach(async () => {
+  db = await createTestDatabase();
+  await db.exec("set role lineup_job");
+  query = async (statement, values) => (await db.query(statement, values)).rows;
+  await saveVenues(query, [HALL, ATTIC]);
+});
+
+function act(name: string, links: Partial<GigArtist> = {}): GigArtist {
+  return {
+    name,
+    spotifyId: null,
+    youtubeUrl: null,
+    instagramUrl: null,
+    ...links,
+  };
+}
+
+function gig(sourceId: string, changes: Partial<Gig> = {}): Gig {
+  return {
+    sourceId,
+    night: "2027-03-05",
+    startsAt: "2027-03-05T19:00:00Z",
+    title: "Pale Kites",
+    genre: null,
+    priceFrom: 1200,
+    priceTo: 1500,
+    status: "scheduled",
+    ticketUrl: "https://example.com/tickets",
+    artists: [act("Pale Kites")],
+    ...changes,
+  };
+}
+
+const saveAtHall = (...gigs: Gig[]) =>
+  saveGigs(query, HALL.id, "ticketmaster", gigs);
+
+const savedGigs = () =>
+  query(
+    `select id, venue_id, source_id, night::text, moved_from::text
+      from lineup.gigs order by source_id`,
+  );
+
+const savedBills = () =>
+  query(
+    `select source_id, string_agg(name, ', ' order by position) as bill
+      from lineup.gig_artists
+      join lineup.gigs on gigs.id = gig_id
+      join lineup.artists on artists.id = artist_id
+      group by source_id order by source_id`,
+  );
+
+describe("saveGigs", () => {
+  it("saves a gig as it was listed", async () => {
+    await saveAtHall(gig("a"));
+    const [saved] = await query(
+      `select title, starts_at, genre, price_from, price_to, status, ticket_url,
+        moved_from from lineup.gigs`,
+    );
+    expect(saved).toEqual({
+      title: "Pale Kites",
+      starts_at: new Date("2027-03-05T19:00:00Z"),
+      genre: null,
+      price_from: 1200,
+      price_to: 1500,
+      status: "scheduled",
+      ticket_url: "https://example.com/tickets",
+      moved_from: null,
+    });
+  });
+
+  it("keeps a moved gig as the same row, with its old night", async () => {
+    await saveAtHall(gig("a"));
+    const [before] = (await savedGigs()) as { id: number }[];
+    const moved = gig("a", { night: "2027-04-09" });
+    await saveAtHall(moved);
+    await saveAtHall(moved);
+    expect(await savedGigs()).toEqual([
+      {
+        id: before.id,
+        venue_id: "hall",
+        source_id: "a",
+        night: "2027-04-09",
+        moved_from: "2027-03-05",
+      },
+    ]);
+  });
+
+  it("removes only that venue's gigs that are no longer listed", async () => {
+    await saveAtHall(gig("a"), gig("b"));
+    await saveGigs(query, ATTIC.id, "dice", [gig("c")]);
+    await saveAtHall(gig("b"));
+    expect(await savedGigs()).toMatchObject([
+      { source_id: "b" },
+      { source_id: "c" },
+    ]);
+  });
+
+  it("empties a venue with nothing listed", async () => {
+    await saveAtHall(gig("a"));
+    await saveAtHall();
+    expect(await savedGigs()).toEqual([]);
+  });
+
+  it("follows a changed line-up", async () => {
+    await saveAtHall(
+      gig("a", { artists: [act("Pale Kites"), act("Night Bus")] }),
+    );
+    await saveAtHall(
+      gig("a", { artists: [act("Zoe Lark"), act("Pale Kites")] }),
+    );
+    expect(await savedBills()).toEqual([
+      { source_id: "a", bill: "Zoe Lark, Pale Kites" },
+    ]);
+  });
+
+  it("keeps one artist across spellings, venues and repeats on a bill", async () => {
+    await saveAtHall(
+      gig("a", { artists: [act("The Night Bus"), act("Night Bus")] }),
+    );
+    await saveGigs(query, ATTIC.id, "dice", [
+      gig("b", { artists: [act("NIGHT BUS")] }),
+    ]);
+    expect(await savedBills()).toEqual([
+      { source_id: "a", bill: "The Night Bus" },
+      { source_id: "b", bill: "The Night Bus" },
+    ]);
+  });
+
+  it("keeps artists and their marks when their gig goes", async () => {
+    await saveAtHall(gig("a"));
+    await db.exec(`
+      reset role;
+      insert into lineup.artist_marks (artist_id, mark)
+        select id, 'cross' from lineup.artists;
+      set role lineup_job;
+    `);
+    await saveAtHall();
+    await saveAtHall(gig("b"));
+    await db.exec("reset role");
+    expect(
+      await query(
+        `select source_id, mark from lineup.artist_marks
+          join lineup.gig_artists using (artist_id)
+          join lineup.gigs on gigs.id = gig_id`,
+      ),
+    ).toEqual([{ source_id: "b", mark: "cross" }]);
+  });
+
+  it("keeps an artist's links when another listing has none", async () => {
+    const links = {
+      spotifyId: SPOTIFY_ID,
+      youtubeUrl: "https://example.com/video",
+    };
+    await saveAtHall(gig("a", { artists: [act("Pale Kites", links)] }));
+    await saveAtHall(gig("a"));
+    expect(
+      await query("select spotify_id, youtube_url from lineup.artists"),
+    ).toEqual([{ spotify_id: SPOTIFY_ID, youtube_url: links.youtubeUrl }]);
+  });
+
+  it("replaces a guessed Spotify page with a listed one", async () => {
+    await saveAtHall(gig("a"));
+    await query(
+      `update lineup.artists set spotify_is_guess = true,
+        spotify_id = '0000000000000000000009'`,
+    );
+    await saveAtHall(gig("a"));
+    const guess = "select spotify_id, spotify_is_guess from lineup.artists";
+    expect(await query(guess)).toMatchObject([{ spotify_is_guess: true }]);
+    await saveAtHall(
+      gig("a", { artists: [act("Pale Kites", { spotifyId: SPOTIFY_ID })] }),
+    );
+    expect(await query(guess)).toEqual([
+      { spotify_id: SPOTIFY_ID, spotify_is_guess: false },
+    ]);
+  });
+});
+
+describe("saveVenues", () => {
+  it("updates a venue and removes one taken off the list", async () => {
+    await saveAtHall(gig("a"));
+    await saveGigs(query, ATTIC.id, "dice", [gig("b")]);
+    await saveVenues(query, [{ ...HALL, name: "The New Hall" }]);
+    expect(await query("select id, name from lineup.venues")).toEqual([
+      { id: "hall", name: "The New Hall" },
+    ]);
+    expect(await savedGigs()).toMatchObject([{ source_id: "a" }]);
+  });
+});
+
+describe("claimDailyRead", () => {
+  it("allows one read a day for each venue", async () => {
+    expect(await claimDailyRead(query, ATTIC.id)).toBe(true);
+    expect(await claimDailyRead(query, ATTIC.id)).toBe(false);
+    expect(await claimDailyRead(query, HALL.id)).toBe(true);
+  });
+
+  it("allows another the next day", async () => {
+    await query(
+      "update lineup.venues set last_asked_at = now() - interval '1 day'",
+    );
+    expect(await claimDailyRead(query, ATTIC.id)).toBe(true);
+  });
+});

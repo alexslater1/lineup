@@ -1,0 +1,31 @@
+name: Save gigs
+
+on:
+  schedule:
+    - cron: "17 3 * * *" # UTC, away from the hour, when GitHub is busiest
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: save-gigs # one at a time
+
+jobs:
+  save:
+    name: Save gigs
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Read every venue and save its gigs
+        run: npm run save
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          TICKETMASTER_API_KEY: ${{ secrets.TICKETMASTER_API_KEY }}

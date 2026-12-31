@@ -49,6 +49,13 @@ interface EventsPage {
   page: { totalPages: number };
 }
 
+export async function readVenue(
+  venueIds: string[],
+  apiKey: string,
+): Promise<Listings> {
+  return readEvents(await fetchEvents(venueIds, apiKey));
+}
+
 /** Every upcoming event at a venue, music or not. */
 export async function fetchEvents(
   venueIds: string[],
