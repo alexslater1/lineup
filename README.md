@@ -83,7 +83,7 @@ The tables are in `db/migrations/`. Anyone can read the listings, artist marks a
 - A venue that can't be read keeps the gigs it had, and the job is marked as failed. After a week, the site says when that venue was last updated and links to its own page.
 - If Spotify stops answering, the gigs are still saved. The artists left over wait for the next night, and the job is marked as failed.
 - Only this job reads DICE. The database records each read before it starts, so running the job again won't read DICE twice in a day, even after a failure.
-- GitHub turns off scheduled jobs in a public repo after 60 days without a commit. If the last one is over 40 days old, the workflow adds an empty commit to keep the job running.
+- GitHub turns off scheduled jobs in a public repo after 60 days without a commit. If the last one is at least 50 days old, the workflow adds an empty commit to keep the job running.
 
 ## Publishing
 

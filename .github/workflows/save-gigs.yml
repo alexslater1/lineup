@@ -42,11 +42,11 @@ jobs:
       contents: write # to push the commit
     steps:
       - uses: actions/checkout@v7
-      - name: Add an empty commit if the last one is over 40 days old
+      - name: Add an empty commit if the last one is at least 50 days old
         run: |
           days=$(( ($(date +%s) - $(git log -1 --format=%ct)) / 86400 ))
           echo "The last commit was $days days ago."
-          if [ "$days" -le 40 ]; then
+          if [ "$days" -lt 50 ]; then
             exit
           fi
           git config user.name 'github-actions[bot]'
