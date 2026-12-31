@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Gig } from "./gigs.ts";
 import {
   currentMarks,
-  hasUnjudged,
+  hasStatus,
   isCrossedOff,
   isCurrent,
   type GigMark,
@@ -104,14 +104,22 @@ describe("isCrossedOff", () => {
   });
 });
 
-describe("hasUnjudged", () => {
-  it("looks for anyone without a mark", () => {
-    const marks = new Map<number, Mark>([
-      [1, "cross"],
-      [2, "tick"],
-    ]);
-    expect(hasUnjudged(gig(1, 2), marks)).toBe(false);
-    expect(hasUnjudged(gig(1, 3), marks)).toBe(true);
+describe("hasStatus", () => {
+  const marks = new Map<number, Mark>([
+    [1, "cross"],
+    [2, "tick"],
+  ]);
+
+  it("counts a gig as not judged yet if anyone has no mark", () => {
+    expect(hasStatus(gig(1, 2), "unjudged", marks, NONE)).toBe(false);
+    expect(hasStatus(gig(1, 3), "unjudged", marks, NONE)).toBe(true);
+  });
+
+  it("tells interested and going apart", () => {
+    const going = new Map<number, GigMark>([[1, "going"]]);
+    expect(hasStatus(gig(1), "going", marks, going)).toBe(true);
+    expect(hasStatus(gig(1), "interested", marks, going)).toBe(false);
+    expect(hasStatus(gig(1), "going", marks, NONE)).toBe(false);
   });
 });
 

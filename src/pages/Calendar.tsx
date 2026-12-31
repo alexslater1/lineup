@@ -2,22 +2,30 @@ import { useState } from "react";
 import { GigDetails } from "../components/GigDetails.tsx";
 import { LoadError } from "../components/LoadError.tsx";
 import { SidePanel } from "../components/SidePanel.tsx";
+import { StatusFilter } from "../components/StatusFilter.tsx";
 import { WeekGrid } from "../components/WeekGrid.tsx";
 import { WeekList } from "../components/WeekList.tsx";
 import { useMedia } from "../components/useMedia.ts";
 import { useListings, type Listings } from "../data/useListings.ts";
 import { useMarks } from "../data/useMarks.ts";
-import { addDays, mondayOf, tonight, weekText } from "../lib/dates.ts";
+import {
+  addDays,
+  mondayOf,
+  tonight,
+  weekNights,
+  weekText,
+} from "../lib/dates.ts";
 import { gigsByVenue } from "../lib/gigs.ts";
 import {
   currentMarks,
-  hasUnjudged,
+  hasStatus,
   isCrossedOff,
   isCurrent,
   type GigMark,
   type GigMarks,
   type Mark,
   type Marks,
+  type Status,
 } from "../lib/marks.ts";
 import { weekHash } from "../lib/route.ts";
 import "../styles/calendar.css";
@@ -101,6 +109,7 @@ export function Calendar({ week, gigId, editable }: CalendarProps) {
             gigMarks={gigMarks}
             monday={monday}
             tonight={night}
+            editable={editable}
           />
           {gigId !== null && (
             <OpenGig
@@ -183,10 +192,18 @@ interface WeekProps {
   gigMarks: GigMarks;
   monday: string;
   tonight: string;
+  editable: boolean;
 }
 
-function Week({ listings, marks, gigMarks, monday, tonight }: WeekProps) {
-  const [unjudgedOnly, setUnjudgedOnly] = useState(false);
+function Week({
+  listings,
+  marks,
+  gigMarks,
+  monday,
+  tonight,
+  editable,
+}: WeekProps) {
+  const [status, setStatus] = useState<Status | null>(null);
   const [hideCrossedOff, setHideCrossedOff] = useState(false);
   // Seven columns are too narrow to read below this
   const narrow = useMedia("(max-width: 860px)");
@@ -202,23 +219,24 @@ function Week({ listings, marks, gigMarks, monday, tonight }: WeekProps) {
       venue,
       gigs: gigs.filter(
         (gig) =>
-          (!unjudgedOnly || hasUnjudged(gig, marks)) &&
+          (!status || hasStatus(gig, status, marks, gigMarks)) &&
           (!hideCrossedOff || !isCrossedOff(gig, marks, gigMarks)),
       ),
     }))
     .filter(({ gigs }) => gigs.length > 0);
   const quiet = rows.filter(({ gigs }) => gigs.length === 0);
+  const nights = weekNights(monday).filter(
+    (night) =>
+      !status || shown.some(({ gigs }) => gigs.some((g) => g.night === night)),
+  );
   return (
     <>
       <div className="filters">
-        <label>
-          <input
-            type="checkbox"
-            checked={unjudgedOnly}
-            onChange={(e) => setUnjudgedOnly(e.target.checked)}
-          />
-          Only gigs with someone not judged yet
-        </label>
+        <StatusFilter
+          status={status}
+          withGigMarks={editable}
+          onChange={setStatus}
+        />
         <label>
           <input
             type="checkbox"
@@ -230,7 +248,7 @@ function Week({ listings, marks, gigMarks, monday, tonight }: WeekProps) {
       </div>
       {shown.length > 0 ? (
         <WeekView
-          monday={monday}
+          nights={nights}
           tonight={tonight}
           rows={shown}
           marks={marks}
@@ -243,7 +261,7 @@ function Week({ listings, marks, gigMarks, monday, tonight }: WeekProps) {
             : "No gigs are listed for this week."}
         </p>
       )}
-      {quiet.length > 0 && (
+      {!status && quiet.length > 0 && (
         <section className="quiet-venues">
           <h2>Nothing found this week</h2>
           <p>Some venues have gigs that aren't collected here yet.</p>

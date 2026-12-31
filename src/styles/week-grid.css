@@ -32,6 +32,11 @@
   color: var(--ink-2);
 }
 
+/* An eighth, so it doesn't widen when a filter leaves fewer nights */
+.week-grid thead th:first-child {
+  width: 12.5%;
+}
+
 .week-grid thead th[aria-current] {
   color: var(--accent-text);
   box-shadow: inset 0 -2px var(--accent-text);

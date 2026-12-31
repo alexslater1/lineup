@@ -32,8 +32,15 @@
 .filters {
   display: flex;
   flex-wrap: wrap;
-  gap: 0 24px;
+  align-items: center;
+  gap: 4px 24px;
   margin-bottom: 12px;
+}
+
+.filters .toggle button {
+  height: 38px;
+  padding: 0 9px;
+  font-size: 15px;
 }
 
 .filters label {

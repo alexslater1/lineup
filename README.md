@@ -18,11 +18,11 @@ I tick the artists I like, cross off the ones that aren't for me, and mark the r
 
 - A cross lasts six months, then the artist goes back to not judged yet.
 - A gig is shaded once everyone playing is crossed off. It goes back to normal if someone new joins the bill or a cross runs out.
-- Two boxes above the week show only the gigs with someone not judged yet, and hide the shaded ones.
+- Above the week, "Not judged yet" shows only the gigs with someone I haven't marked. A box hides the shaded ones.
 
 ## Marking gigs
 
-I can also mark a gig as interested or going. The week shows which ones are marked, and they're never shaded or hidden because of crosses.
+I can also mark a gig as interested or going. The week shows which ones are marked, and they're never shaded or hidden because of crosses. When I'm logged in, I can also show only the interested ones or only the going ones. Venues and nights with nothing to show are left out.
 
 These marks are private. The nightly job removes a gig once it has passed or is no longer listed, but the database keeps it if it's marked. Visitors can't see a kept gig or its line-up, as it being there would show that it's marked. An interested gig leaves the calendar once its night is over, and one marked going stays.
 

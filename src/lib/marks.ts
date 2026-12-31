@@ -3,6 +3,9 @@ import type { Gig } from "./gigs.ts";
 export type Mark = "tick" | "cross" | "heard";
 export type GigMark = "interested" | "going";
 
+/** What the calendar can be narrowed down to. */
+export type Status = "unjudged" | GigMark;
+
 /** A mark as it's stored, with the ID of the artist or gig it's on. */
 export interface SavedMark<M> {
   id: number;
@@ -51,9 +54,15 @@ export function isCrossedOff(
   );
 }
 
-/** Whether anyone playing hasn't been judged yet. */
-export function hasUnjudged({ artists }: Gig, marks: Marks): boolean {
-  return artists.some(({ id }) => !marks.has(id));
+/** Whether a gig is marked `status`, or has someone not judged yet. */
+export function hasStatus(
+  { id, artists }: Gig,
+  status: Status,
+  marks: Marks,
+  gigMarks: GigMarks,
+): boolean {
+  if (status === "unjudged") return artists.some(({ id }) => !marks.has(id));
+  return gigMarks.get(id) === status;
 }
 
 /**
