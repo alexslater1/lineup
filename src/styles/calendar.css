@@ -29,6 +29,14 @@
   opacity: 0.5;
 }
 
+.pending-link {
+  margin: 0 0 12px;
+}
+
+.pending-link a {
+  color: var(--accent-text);
+}
+
 .filters {
   display: flex;
   flex-wrap: wrap;

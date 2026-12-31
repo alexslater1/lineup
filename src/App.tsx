@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { TopBar } from "./components/TopBar.tsx";
 import { useHash } from "./components/useHash.ts";
 import { useOwner } from "./data/useOwner.ts";
-import { parseGig, parseWeek } from "./lib/route.ts";
+import { parseGig, parsePending, parseWeek } from "./lib/route.ts";
 import { Calendar } from "./pages/Calendar.tsx";
 import { Login } from "./pages/Login.tsx";
 
@@ -30,6 +30,7 @@ export default function App() {
             key={owner ? "owner" : "visitor"}
             week={parseWeek(hash)}
             gigId={parseGig(hash)}
+            pendingOpen={parsePending(hash)}
             editable={owner}
           />
         )}

@@ -76,3 +76,12 @@ export function isCurrent(
 ): boolean {
   return night >= tonight || gigMarks.get(id) === "going";
 }
+
+/** Whether a gig marked going has passed, so it's waiting for the diary. */
+export function isPending(
+  { id, night }: Gig,
+  gigMarks: GigMarks,
+  tonight: string,
+): boolean {
+  return night < tonight && gigMarks.get(id) === "going";
+}

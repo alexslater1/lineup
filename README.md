@@ -24,7 +24,7 @@ I tick the artists I like, cross off the ones that aren't for me, and mark the r
 
 I can also mark a gig as interested or going. The week shows which ones are marked, and they're never shaded or hidden because of crosses. When I'm logged in, I can also show only the interested ones or only the going ones. Venues and nights with nothing to show are left out.
 
-These marks are private. The nightly job removes a gig once it has passed or is no longer listed, but the database keeps it if it's marked. Visitors can't see a kept gig or its line-up, as it being there would show that it's marked. An interested gig leaves the calendar once its night is over, and one marked going stays.
+These marks are private. The nightly job removes a gig once it has passed or is no longer listed, but the database keeps it if it's marked. Visitors can't see a kept gig or its line-up, as it being there would show that it's marked. An interested gig leaves the calendar once its night is over. One marked going is kept in a list of past gigs waiting for the diary, linked from the top of the week, until I can confirm I went. A marked gig that disappears from its source before its night says that it's no longer listed.
 
 ## Log in
 

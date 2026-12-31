@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { gigHash, parseGig, parseWeek, weekHash } from "./route.ts";
+import {
+  gigHash,
+  parseGig,
+  parsePending,
+  parseWeek,
+  pendingHash,
+  weekHash,
+} from "./route.ts";
 
 describe("parseWeek", () => {
   it("gets back a week from its link", () => {
@@ -31,4 +38,18 @@ describe("parseGig", () => {
       expect(parseGig(hash)).toBeNull();
     },
   );
+});
+
+describe("parsePending", () => {
+  it("knows the pending gigs' link, which keeps its week", () => {
+    const hash = pendingHash("2027-03-01");
+    expect(parsePending(hash)).toBe(true);
+    expect(parseWeek(hash)).toBe("2027-03-01");
+    expect(parseGig(hash)).toBeNull();
+  });
+
+  it("isn't mistaken for a week or a gig", () => {
+    expect(parsePending(weekHash("2027-03-01"))).toBe(false);
+    expect(parsePending(gigHash({ id: 42, night: "2027-03-04" }))).toBe(false);
+  });
 });

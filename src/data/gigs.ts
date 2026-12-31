@@ -11,15 +11,17 @@ export async function loadVenues(): Promise<Venue[]> {
   return data;
 }
 
-/** Every gig from the night of `first` onwards, in date order. */
-export function loadGigs(first: string): Promise<Gig[]> {
+/**
+ * Every upcoming gig, in date order. The owner also gets the past ones that
+ * have been kept for their mark.
+ */
+export function loadGigs(): Promise<Gig[]> {
   return loadPages((from, to) =>
     supabase
       .from("gigs")
       .select(
-        "id, venueId:venue_id, night, startsAt:starts_at, title, genre, priceFrom:price_from, priceTo:price_to, status, movedFrom:moved_from, ticketUrl:ticket_url, artists:gig_artists(...artists(id, name, spotifyId:spotify_id, spotifyIsGuess:spotify_is_guess, youtubeUrl:youtube_url, instagramUrl:instagram_url))",
+        "id, venueId:venue_id, night, startsAt:starts_at, title, genre, priceFrom:price_from, priceTo:price_to, status, movedFrom:moved_from, ticketUrl:ticket_url, listed, artists:gig_artists(...artists(id, name, spotifyId:spotify_id, spotifyIsGuess:spotify_is_guess, youtubeUrl:youtube_url, instagramUrl:instagram_url))",
       )
-      .gte("night", first)
       .order("night")
       .order("starts_at")
       .order("id")

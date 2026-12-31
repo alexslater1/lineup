@@ -21,6 +21,7 @@ function gig(changes: Partial<Gig> = {}): Gig {
     status: "scheduled",
     movedFrom: null,
     ticketUrl: "https://example.com/tickets/1",
+    listed: true,
     artists: [],
     ...changes,
   };
@@ -119,5 +120,16 @@ describe("changeText", () => {
 
   it("says a gig was rescheduled when the old date isn't known", () => {
     expect(changeText(gig({ status: "rescheduled" }))).toBe("Rescheduled");
+  });
+
+  it("says an upcoming gig is no longer listed, but not a past one", () => {
+    const gone = gig({ listed: false });
+    expect(changeText(gone, "2027-03-01")).toBe("No longer listed");
+    expect(changeText(gone, "2027-03-02")).toBeNull();
+  });
+
+  it("still says a gig was cancelled once it's no longer listed", () => {
+    const cancelled = gig({ listed: false, status: "cancelled" });
+    expect(changeText(cancelled, "2027-03-01")).toBe("Cancelled");
   });
 });

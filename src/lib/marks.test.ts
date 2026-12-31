@@ -5,6 +5,7 @@ import {
   hasStatus,
   isCrossedOff,
   isCurrent,
+  isPending,
   type GigMark,
   type Mark,
   type SavedMark,
@@ -28,6 +29,7 @@ function gig(...artistIds: number[]): Gig {
     status: "scheduled",
     movedFrom: null,
     ticketUrl: "https://example.com/tickets/1",
+    listed: true,
     artists: artistIds.map((id) => ({
       id,
       name: `Artist ${id}`,
@@ -136,5 +138,19 @@ describe("isCurrent", () => {
     expect(isCurrent(gig(), going, "2027-03-02")).toBe(true);
     expect(isCurrent(gig(), interested, "2027-03-02")).toBe(false);
     expect(isCurrent(gig(), NONE, "2027-03-02")).toBe(false);
+  });
+});
+
+describe("isPending", () => {
+  it("waits until the night of a going gig is over", () => {
+    const going = new Map<number, GigMark>([[1, "going"]]);
+    expect(isPending(gig(), going, "2027-03-01")).toBe(false);
+    expect(isPending(gig(), going, "2027-03-02")).toBe(true);
+  });
+
+  it("leaves out a gig that was only marked interested", () => {
+    const interested = new Map<number, GigMark>([[1, "interested"]]);
+    expect(isPending(gig(), interested, "2027-03-02")).toBe(false);
+    expect(isPending(gig(), NONE, "2027-03-02")).toBe(false);
   });
 });

@@ -1,0 +1,40 @@
+.pending-gigs {
+  overflow-wrap: anywhere;
+}
+
+.pending-gigs h2 {
+  margin: 4px 0 8px;
+  font-size: 22px;
+  line-height: 1.25;
+  font-weight: 650;
+}
+
+.pending-gigs p {
+  margin: 0;
+  color: var(--ink-2);
+}
+
+.pending-gigs ul {
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pending-gigs li {
+  padding: 12px 0;
+  border-top: 1px solid var(--border);
+}
+
+.pending-gigs h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.pending-gigs .change {
+  padding: 0 6px;
+  border-radius: 4px;
+  background: var(--wash);
+  color: var(--accent-text);
+  font-size: 13px;
+}

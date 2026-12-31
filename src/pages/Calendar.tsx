@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { GigDetails } from "../components/GigDetails.tsx";
 import { LoadError } from "../components/LoadError.tsx";
+import { PendingGigs } from "../components/PendingGigs.tsx";
 import { SidePanel } from "../components/SidePanel.tsx";
 import { StatusFilter } from "../components/StatusFilter.tsx";
 import { WeekGrid } from "../components/WeekGrid.tsx";
@@ -21,18 +22,21 @@ import {
   hasStatus,
   isCrossedOff,
   isCurrent,
+  isPending,
   type GigMark,
   type GigMarks,
   type Mark,
   type Marks,
   type Status,
 } from "../lib/marks.ts";
-import { weekHash } from "../lib/route.ts";
+import { pendingHash, weekHash } from "../lib/route.ts";
 import "../styles/calendar.css";
 
 interface CalendarProps {
   week: string | null;
   gigId: number | null;
+  /** Whether to open the list of pending gigs, if the owner is logged in. */
+  pendingOpen: boolean;
   /**
    * Whether artists and gigs can be marked, which only the owner can do. Give
    * the calendar a new key when this changes, as the owner sees more gigs.
@@ -44,7 +48,12 @@ interface CalendarProps {
  * One week of gigs, with one of them open if the address gives one. Opens on
  * this week if the address doesn't say which.
  */
-export function Calendar({ week, gigId, editable }: CalendarProps) {
+export function Calendar({
+  week,
+  gigId,
+  pendingOpen,
+  editable,
+}: CalendarProps) {
   const { listings, failed, retry } = useListings();
   const {
     marks: savedMarks,
@@ -63,9 +72,16 @@ export function Calendar({ week, gigId, editable }: CalendarProps) {
     savedGigMarks && new Map(savedGigMarks.map(({ id, mark }) => [id, mark]));
   const night = tonight();
   const thisWeek = mondayOf(night);
-  // Gigs are removed once they've passed, so there's nothing before this week
+  // Past gigs are removed or wait in the pending list, so there's nothing
+  // before this week
   const monday = week && week > thisWeek ? week : thisWeek;
   const lastNight = listings?.gigs.at(-1)?.night ?? thisWeek;
+  const pending =
+    listings && gigMarks
+      ? listings.gigs.filter((gig) => isPending(gig, gigMarks, night))
+      : [];
+  // Replaced, so Back doesn't open the panel again
+  const closePanel = () => window.location.replace(weekHash(monday));
 
   return (
     <>
@@ -103,6 +119,15 @@ export function Calendar({ week, gigId, editable }: CalendarProps) {
       )}
       {listings && marks && gigMarks ? (
         <>
+          {pending.length > 0 && (
+            <p className="pending-link">
+              <a href={pendingHash(monday)}>
+                {pending.length === 1
+                  ? "1 past gig is waiting for the diary"
+                  : `${pending.length} past gigs are waiting for the diary`}
+              </a>
+            </p>
+          )}
           <Week
             listings={listings}
             marks={marks}
@@ -121,9 +146,13 @@ export function Calendar({ week, gigId, editable }: CalendarProps) {
               editable={editable}
               onMark={changeMark}
               onMarkGig={(mark) => changeGigMark(gigId, mark)}
-              // Replaced, so Back doesn't open the gig again
-              onClose={() => window.location.replace(weekHash(monday))}
+              onClose={closePanel}
             />
+          )}
+          {pendingOpen && editable && (
+            <SidePanel label="Waiting for the diary" onClose={closePanel}>
+              <PendingGigs gigs={pending} venues={listings.venues} />
+            </SidePanel>
           )}
         </>
       ) : (

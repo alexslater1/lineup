@@ -71,7 +71,13 @@ from (values
   ('g19', 'tramshed', 12, '18:30', null, 'Rock', null, null, 'scheduled', array['Velvet Ditch', 'Pale Kestrel']),
   ('g20', 'foundry', 18, '19:00', null, null, null, null, 'scheduled', array['Static Orchard', 'Oh Wonderful Machine']),
   ('g21', 'corn-hall', 40, '19:30', null, 'Folk', null, null, 'scheduled', array['Ines Calder', 'Mara Quill']),
-  ('g22', 'railway-arch', 94, '19:30', null, null, 1100, 1650, 'scheduled', array['Low Tide Committee', 'Nettle'])
+  ('g22', 'railway-arch', 94, '19:30', null, null, 1100, 1650, 'scheduled', array['Low Tide Committee', 'Nettle']),
+  -- past, so only the owner sees them, and only the ones marked going
+  ('g23', 'lantern-rooms', -4, '19:30', null, 'Folk', null, null, 'scheduled', array['Mara Quill', 'Ines Calder', 'Pale Kestrel']),
+  ('g24', 'st-aldhelms', -16, '19:00', null, 'Classical', null, null, 'scheduled', array['Benedict Farrow and the Northern Lights Ensemble']),
+  ('g25', 'nine-bells', -9, '20:00', null, null, 700, 700, 'scheduled', array['Nettle']),
+  -- gone from its source, but kept because it's marked
+  ('g26', 'corn-hall', 6, '19:00', null, 'Pop', null, null, 'scheduled', array['Oh Wonderful Machine'])
 ) as gig
   (id, venue_id, day, starts, moved_days, genre, price_from, price_to, status, acts);
 
@@ -119,11 +125,18 @@ from (values
   ('g07', 'going'),
   ('g09', 'interested'),
   -- everyone playing is crossed off, but it's still not shaded
-  ('g08', 'going')
+  ('g08', 'going'),
+  ('g23', 'going'),
+  ('g24', 'going'),
+  ('g25', 'interested'),
+  ('g26', 'going')
 ) as gig_mark (source_id, mark)
 join lineup.gigs using (source_id)
 where gigs.source = 'made-up'
 on conflict do nothing;
+
+update lineup.gigs set listed = false
+where source = 'made-up' and source_id in ('g23', 'g24', 'g25', 'g26');
 
 drop table made_up_gigs;
 

@@ -1,4 +1,10 @@
-import { londonTime, longDate, shortDate, weekdayName } from "./dates.ts";
+import {
+  londonTime,
+  longDate,
+  shortDate,
+  tonight,
+  weekdayName,
+} from "./dates.ts";
 
 export interface Venue {
   id: string;
@@ -28,6 +34,7 @@ export interface Gig {
   status: "scheduled" | "rescheduled" | "postponed" | "cancelled";
   movedFrom: string | null;
   ticketUrl: string;
+  listed: boolean; // false once it has gone from its source, or has passed
   artists: Artist[]; // headliner first
 }
 
@@ -81,8 +88,13 @@ function pounds(pence: number): string {
 }
 
 /** How a gig has changed since it was first listed, or null if it hasn't. */
-export function changeText({ status, movedFrom }: Gig): string | null {
+export function changeText(
+  { status, movedFrom, listed, night }: Gig,
+  today = tonight(),
+): string | null {
   if (status === "cancelled") return "Cancelled";
+  // Every listing goes once its night is over, so that isn't a change
+  if (!listed && night >= today) return "No longer listed";
   if (status === "postponed") return "Postponed";
   if (movedFrom) return `Moved from ${shortDate(movedFrom)}`;
   return status === "rescheduled" ? "Rescheduled" : null;

@@ -18,6 +18,16 @@ export function parseGig(hash: string): number | null {
   return id ? Number(id) : null;
 }
 
+/** Whether an address's hash has the list of pending gigs open. */
+export function parsePending(hash: string): boolean {
+  return /^#\/week\/[\d-]+\/pending$/.test(hash);
+}
+
+/** The hash for the pending gigs, open over the week starting on `monday`. */
+export function pendingHash(monday: string): string {
+  return `${weekHash(monday)}/pending`;
+}
+
 /** The hash for a gig, open over the week it's in. */
 export function gigHash({ id, night }: { id: number; night: string }): string {
   return `${weekHash(mondayOf(night))}/gig/${id}`;

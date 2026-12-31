@@ -23,6 +23,7 @@ const GIG: Gig = {
   status: "scheduled",
   movedFrom: null,
   ticketUrl: "https://example.com/tickets/1",
+  listed: true,
   artists: [
     {
       id: 7,
