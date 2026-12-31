@@ -11,6 +11,7 @@ export interface DiaryGig {
   title: string | null; // only for a festival
   rating: number | null; // 1 to 10
   setlistUrl: string | null;
+  note?: string | null; // only loaded for the owner
   artists: { id: number; name: string }[]; // headliner first
 }
 
@@ -22,6 +23,12 @@ export interface DiaryEntry {
   city: string | null;
   title: string | null;
   artists: string[]; // headliner first
+}
+
+/** What the owner thought of a gig. Either part can be left out. */
+export interface Review {
+  rating: number | null; // 1 to 10
+  note: string | null;
 }
 
 export interface DiaryYear {
@@ -62,6 +69,14 @@ export function readDiaryForm(form: FormData, sourceId: string): DiaryEntry {
     city: text("city") || null,
     title: text("title") || null,
     artists: readArtists(text("artists")),
+  };
+}
+
+/** Reads the rating and note from the same form. */
+export function readReview(form: FormData): Review {
+  return {
+    rating: Number(form.get("rating")) || null,
+    note: String(form.get("note") ?? "").trim() || null,
   };
 }
 

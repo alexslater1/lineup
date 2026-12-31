@@ -4,10 +4,13 @@ import { loadVenues } from "../data/gigs.ts";
 import { tonight } from "../lib/dates.ts";
 import {
   readDiaryForm,
+  readReview,
   venueSuggestions,
   type DiaryGig,
 } from "../lib/diary.ts";
 import "../styles/form.css";
+
+const RATINGS = [10, 9, 8, 7, 6, 5, 4, 3, 2, 1];
 
 interface PastGigFormProps {
   /** The gig to change, or null to add one. */
@@ -19,7 +22,7 @@ interface PastGigFormProps {
   onDeleted(): void;
 }
 
-/** Adds a gig to the diary, or corrects or deletes one that's there. */
+/** Adds a gig to the diary, or rates, corrects or deletes one that's there. */
 export function PastGigForm({
   gig,
   gigs,
@@ -50,7 +53,7 @@ export function PastGigForm({
     }
     setBusy(true);
     setProblem(null);
-    if (await saveDiaryGig(entry)) {
+    if (await saveDiaryGig(entry, readReview(form))) {
       await onSaved();
     } else {
       setProblem("Couldn't save that. Check your connection and try again.");
@@ -131,6 +134,21 @@ export function PastGigForm({
           rows={6}
           defaultValue={gig?.artists.map(({ name }) => name).join("\n")}
         />
+      </label>
+      <label>
+        Rating
+        <select name="rating" defaultValue={gig?.rating ?? ""}>
+          <option value="">Not rated</option>
+          {RATINGS.map((rating) => (
+            <option key={rating} value={rating}>
+              {rating}/10
+            </option>
+          ))}
+        </select>
+      </label>
+      <label>
+        Note, which only you can see
+        <textarea name="note" rows={4} defaultValue={gig?.note ?? ""} />
       </label>
       {problem && <p role="alert">{problem}</p>}
       <button type="submit" disabled={busy}>

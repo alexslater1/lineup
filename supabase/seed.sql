@@ -185,6 +185,15 @@ join lineup.diary_gigs on diary_gigs.source_id = 'made-up:' || made_up_diary.id
 join lineup.artists on artists.name = act.name
 on conflict do nothing;
 
+insert into lineup.diary_notes (gig_id, note)
+select diary_gigs.id, made_up_notes.note
+from (values
+  ('d01', E'Stood right at the front.\nThey played the new album in order.'),
+  ('d07', 'My first gig here.')
+) as made_up_notes (id, note)
+join lineup.diary_gigs on diary_gigs.source_id = 'made-up:' || made_up_notes.id
+on conflict (gig_id) do nothing;
+
 drop table made_up_diary;
 
 end

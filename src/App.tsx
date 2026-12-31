@@ -34,6 +34,8 @@ export default function App() {
           <Login reason="Only the owner of this site can mark artists and gigs." />
         ) : isDiary(hash) ? (
           <Diary
+            // Loads again after logging in or out, as only the owner has notes
+            key={owner ? "owner" : "visitor"}
             gigId={parsePastGig(hash)}
             adding={hash === "#/diary/add"}
             editable={owner}

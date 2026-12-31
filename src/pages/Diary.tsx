@@ -18,7 +18,7 @@ interface DiaryProps {
 
 /** Every past gig, latest first, under year headings. */
 export function Diary({ gigId, adding, editable }: DiaryProps) {
-  const { gigs, failed, load, retry } = useDiary();
+  const { gigs, failed, load, retry } = useDiary(editable);
   const editing = gigs?.find(({ id }) => id === gigId) ?? null;
   // Replaced, so Back doesn't open the panel again
   const closePanel = () => window.location.replace("#/diary");
@@ -98,6 +98,7 @@ function PastGig({ gig, editable }: { gig: DiaryGig; editable: boolean }) {
         <h3>{name}</h3>
         {others.length > 0 && <p>{others.join(", ")}</p>}
         <p>{[gig.venue, gig.city].filter(Boolean).join(", ")}</p>
+        {gig.note && <p className="note">{gig.note}</p>}
         {gig.setlistUrl && (
           <a
             href={gig.setlistUrl}
@@ -109,8 +110,8 @@ function PastGig({ gig, editable }: { gig: DiaryGig; editable: boolean }) {
           </a>
         )}
         {editable && (
-          <a href={pastGigHash(gig.id)} aria-label={`Edit ${name}`}>
-            Edit
+          <a href={pastGigHash(gig.id)} aria-label={`Rate or edit ${name}`}>
+            Rate or edit
           </a>
         )}
       </div>

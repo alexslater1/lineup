@@ -3,6 +3,7 @@ import {
   diarySourceId,
   type DiaryEntry,
   type DiaryGig,
+  type Review,
 } from "../lib/diary.ts";
 import { artistsWhoLeft } from "../lib/gigEntry.ts";
 import type { Gig, Venue } from "../lib/gigs.ts";
@@ -10,14 +11,21 @@ import { matchKey } from "../lib/names.ts";
 import { loadPages } from "./pages.ts";
 import { supabase } from "./supabase.ts";
 
-/** Every gig in the diary, latest first. */
-export function loadDiary(): Promise<DiaryGig[]> {
+const GIG_COLUMNS =
+  "id, sourceId:source_id, night, venue, city, title, rating, setlistUrl:setlist_url, artists:diary_artists(...artists(id, name))";
+
+/**
+ * Every gig in the diary, latest first. Only the owner can ask for the notes,
+ * as the database refuses the whole request from a visitor.
+ */
+export function loadDiary(withNotes: boolean): Promise<DiaryGig[]> {
+  const columns: string = withNotes
+    ? `${GIG_COLUMNS}, ...diary_notes(note)`
+    : GIG_COLUMNS;
   return loadPages((first, last) =>
     supabase
       .from("diary_gigs")
-      .select(
-        "id, sourceId:source_id, night, venue, city, title, rating, setlistUrl:setlist_url, artists:diary_artists(...artists(id, name))",
-      )
+      .select(columns)
       .order("night", { ascending: false })
       .order("id", { ascending: false })
       .order("position", { referencedTable: "artists" })
@@ -59,11 +67,21 @@ async function saveEntry(entry: DiaryEntry): Promise<number | null> {
   return error ? null : id;
 }
 
-/** Adds a past gig, or corrects one that's there. False if it couldn't. */
-export async function saveDiaryGig(entry: DiaryEntry): Promise<boolean> {
+/**
+ * Adds a past gig with its rating and note, or corrects one that's there.
+ * False if any of it couldn't be saved, and then it's safe to try again.
+ */
+export async function saveDiaryGig(
+  entry: DiaryEntry,
+  review: Review,
+): Promise<boolean> {
   const id = await saveEntry(entry);
   if (id === null) return false;
+  return (await removeWhoLeft(id, entry)) && (await saveReview(id, review));
+}
 
+/** Takes artists who aren't in the entry off the saved bill. */
+async function removeWhoLeft(id: number, entry: DiaryEntry): Promise<boolean> {
   // Saving adds to the bill but takes nobody off. The saved bill is read back,
   // as an earlier try may have got through without its reply arriving.
   const { data: bill, error } = await supabase
@@ -85,6 +103,27 @@ export async function saveDiaryGig(entry: DiaryEntry): Promise<boolean> {
     .in("artist_id", left);
   if (removeError) console.error(removeError);
   return !removeError;
+}
+
+async function saveReview(
+  id: number,
+  { rating, note }: Review,
+): Promise<boolean> {
+  const { error: ratingError } = await supabase
+    .from("diary_gigs")
+    .update({ rating })
+    .eq("id", id);
+  if (ratingError) {
+    console.error(ratingError);
+    return false;
+  }
+
+  const notes = supabase.from("diary_notes");
+  const { error } = note
+    ? await notes.upsert({ gig_id: id, note })
+    : await notes.delete().eq("gig_id", id);
+  if (error) console.error(error);
+  return !error;
 }
 
 /** Deletes a past gig with its rating and note. False if it couldn't. */

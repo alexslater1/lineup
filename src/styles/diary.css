@@ -61,6 +61,12 @@
   margin: 0;
 }
 
+.diary .note {
+  margin-top: 8px;
+  color: var(--ink);
+  white-space: pre-line;
+}
+
 .diary .add a,
 .diary .details a {
   display: inline-block;

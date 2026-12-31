@@ -4,6 +4,7 @@ import {
   diaryEntry,
   groupByYear,
   readDiaryForm,
+  readReview,
   venueSuggestions,
   type DiaryGig,
 } from "./diary.ts";
@@ -110,6 +111,26 @@ describe("readDiaryForm", () => {
       city: null,
       title: null,
     });
+  });
+});
+
+describe("readReview", () => {
+  function review(rating: string, note: string) {
+    const form = new FormData();
+    form.set("rating", rating);
+    form.set("note", note);
+    return readReview(form);
+  }
+
+  it("reads the rating as a number and tidies the note", () => {
+    expect(review("10", "  Lost my hat.\nWorth it. ")).toEqual({
+      rating: 10,
+      note: "Lost my hat.\nWorth it.",
+    });
+  });
+
+  it("leaves out what wasn't filled in", () => {
+    expect(review("", " \n ")).toEqual({ rating: null, note: null });
   });
 });
 

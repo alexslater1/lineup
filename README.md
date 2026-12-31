@@ -44,7 +44,9 @@ Some gigs aren't in any of these listings. When I'm logged in, "Add a gig" above
 
 The Diary link in the top bar lists the gigs I've been to, year by year with the latest first. Each has its line-up, venue and city, my rating out of 10 if I've given one, and a link to its page on [setlist.fm](https://www.setlist.fm/) if I have it. The older ones were brought in from an earlier project. setlist.fm gave permission to keep the line-ups that came from there. Anyone can read the diary.
 
-When I'm logged in, I can add a past gig with its date, venue and artists, plus the city and a festival's name if there is one. It suggests venues already in the diary or the calendar, but takes any name. Any gig in the diary can be edited or deleted, including the ones brought in. Editing one keeps its rating and setlist.fm link.
+When I'm logged in, I can add a past gig with its date, venue and artists, plus the city and a festival's name if there is one. It suggests venues already in the diary or the calendar, but takes any name. Any gig in the diary can be edited or deleted, including the ones brought in. Editing one keeps its setlist.fm link.
+
+The same form takes a rating out of 10 and a note, and I can leave out either. Anyone can see the ratings. The notes are private: the database only gives them to me.
 
 A gig never goes in by itself. Once one I marked as going has passed, I say "I went" or "I didn't go" in the list of past gigs. Only its night, venue and artists are copied to the diary, and either answer takes the mark off, so the nightly job removes the listing. One I added by hand stays in the database, but no longer shows.
 
