@@ -1,0 +1,55 @@
+.artist-player {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 16px;
+  padding: 12px 0 4px;
+  border-top: 1px solid var(--border);
+}
+
+.artist-player h3 {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.artist-player button {
+  height: 44px;
+  min-width: 88px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+.artist-player p {
+  flex-basis: 100%;
+  margin: 8px 0 0;
+  color: var(--ink-2);
+  font-size: 13px;
+}
+
+.artist-player iframe {
+  flex-basis: 100%;
+  width: 100%;
+  margin-top: 12px;
+  border: 0;
+  border-radius: 12px;
+}
+
+.artist-player .links {
+  display: flex;
+  flex-basis: 100%;
+  flex-wrap: wrap;
+  gap: 0 20px;
+}
+
+.artist-player a {
+  padding: 10px 0;
+  color: var(--accent-text);
+}

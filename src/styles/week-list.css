@@ -4,6 +4,7 @@
 
 .week-list h2 {
   position: sticky;
+  z-index: 1;
   top: 0;
   margin: 0;
   padding: 8px 0;

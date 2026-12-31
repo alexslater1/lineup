@@ -3,6 +3,7 @@ import {
   changeText,
   gigsByVenue,
   priceText,
+  whenText,
   type Gig,
   type Venue,
 } from "./gigs.ts";
@@ -20,7 +21,7 @@ function gig(changes: Partial<Gig> = {}): Gig {
     status: "scheduled",
     movedFrom: null,
     ticketUrl: "https://example.com/tickets/1",
-    artists: [{ id: 1, name: "Mara Quill" }],
+    artists: [],
     ...changes,
   };
 }
@@ -57,6 +58,24 @@ describe("gigsByVenue", () => {
       ["corn-hall", 0],
       ["tramshed", 0],
     ]);
+  });
+});
+
+describe("whenText", () => {
+  it("gives the date and London time", () => {
+    const summer = { night: "2027-07-09", startsAt: "2027-07-09T18:30:00Z" };
+    expect(whenText(gig(summer))).toBe("Friday 9 July 2027, 19:30");
+  });
+
+  it("says which night a start after midnight belongs to", () => {
+    const late = { night: "2027-03-05", startsAt: "2027-03-06T00:30:00Z" };
+    expect(whenText(gig(late))).toBe(
+      "Saturday 6 March 2027, 00:30 (Friday night)",
+    );
+  });
+
+  it("says when only the date is known", () => {
+    expect(whenText(gig())).toBe("Monday 1 March 2027, time not listed");
   });
 });
 

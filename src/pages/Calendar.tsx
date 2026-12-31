@@ -1,4 +1,6 @@
+import { GigDetails } from "../components/GigDetails.tsx";
 import { LoadError } from "../components/LoadError.tsx";
+import { SidePanel } from "../components/SidePanel.tsx";
 import { WeekGrid } from "../components/WeekGrid.tsx";
 import { WeekList } from "../components/WeekList.tsx";
 import { useMedia } from "../components/useMedia.ts";
@@ -8,8 +10,16 @@ import { gigsByVenue } from "../lib/gigs.ts";
 import { weekHash } from "../lib/route.ts";
 import "../styles/calendar.css";
 
-/** One week of gigs. Opens on this week if the address doesn't give one. */
-export function Calendar({ week }: { week: string | null }) {
+interface CalendarProps {
+  week: string | null;
+  gigId: number | null;
+}
+
+/**
+ * One week of gigs, with one of them open if the address gives one. Opens on
+ * this week if the address doesn't say which.
+ */
+export function Calendar({ week, gigId }: CalendarProps) {
   const { listings, failed, retry } = useListings();
   const night = tonight();
   const thisWeek = mondayOf(night);
@@ -39,7 +49,18 @@ export function Calendar({ week }: { week: string | null }) {
       {failed ? (
         <LoadError message="Couldn't load the gigs." onRetry={retry} />
       ) : listings ? (
-        <Week listings={listings} monday={monday} tonight={night} />
+        <>
+          <Week listings={listings} monday={monday} tonight={night} />
+          {gigId !== null && (
+            <OpenGig
+              key={gigId}
+              listings={listings}
+              gigId={gigId}
+              // Replaced, so Back doesn't open the gig again
+              onClose={() => window.location.replace(weekHash(monday))}
+            />
+          )}
+        </>
       ) : (
         <p className="lede">Loading…</p>
       )}
@@ -53,6 +74,26 @@ function WeekLink({ label, to }: { label: string; to: string | null }) {
     <a href={weekHash(to)}>{label}</a>
   ) : (
     <a aria-disabled="true">{label}</a>
+  );
+}
+
+interface OpenGigProps {
+  listings: Listings;
+  gigId: number;
+  onClose(): void;
+}
+
+function OpenGig({ listings, gigId, onClose }: OpenGigProps) {
+  const gig = listings.gigs.find(({ id }) => id === gigId);
+  const venue = listings.venues.find(({ id }) => id === gig?.venueId);
+  return (
+    <SidePanel label={gig?.title ?? "Gig"} onClose={onClose}>
+      {gig && venue ? (
+        <GigDetails gig={gig} venue={venue} />
+      ) : (
+        <p>This gig isn't listed any more.</p>
+      )}
+    </SidePanel>
   );
 }
 

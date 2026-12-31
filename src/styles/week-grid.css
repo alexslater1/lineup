@@ -26,6 +26,7 @@
 
 .week-grid thead th {
   position: sticky;
+  z-index: 1;
   top: 0;
   background: var(--page);
   color: var(--ink-2);

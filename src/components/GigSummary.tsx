@@ -1,11 +1,12 @@
 import { londonTime } from "../lib/dates.ts";
 import { changeText, priceText, type Gig } from "../lib/gigs.ts";
+import { gigHash } from "../lib/route.ts";
 import "../styles/gig-summary.css";
 
 // Festivals can list more than a dozen
 const SUPPORTS_SHOWN = 3;
 
-/** Who's playing, with the time, genre and price in brief. */
+/** Who's playing, with the time, genre and price in brief. Opens the gig. */
 export function GigSummary({ gig }: { gig: Gig }) {
   const [headliner, ...supports] = gig.artists.map(({ name }) => name);
   const more = supports.length - SUPPORTS_SHOWN;
@@ -14,7 +15,9 @@ export function GigSummary({ gig }: { gig: Gig }) {
   return (
     <div className={`gig-summary ${gig.status}`}>
       {change && <span className="change">{change}</span>}
-      <strong>{headliner ?? gig.title}</strong>
+      <a className="open" href={gigHash(gig)}>
+        {headliner ?? gig.title}
+      </a>
       {supports.length > 0 && (
         <span>
           {supports.slice(0, SUPPORTS_SHOWN).join(", ")}
@@ -22,7 +25,12 @@ export function GigSummary({ gig }: { gig: Gig }) {
         </span>
       )}
       <span>{[time, gig.genre].filter(Boolean).join(" · ")}</span>
-      <a href={gig.ticketUrl} target="_blank" rel="noreferrer">
+      <a
+        className="tickets"
+        href={gig.ticketUrl}
+        target="_blank"
+        rel="noreferrer"
+      >
         {priceText(gig) ?? "See tickets"}
       </a>
     </div>

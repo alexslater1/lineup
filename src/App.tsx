@@ -1,6 +1,6 @@
 import { TopBar } from "./components/TopBar.tsx";
 import { useHash } from "./components/useHash.ts";
-import { parseWeek } from "./lib/route.ts";
+import { parseGig, parseWeek } from "./lib/route.ts";
 import { Calendar } from "./pages/Calendar.tsx";
 
 export default function App() {
@@ -9,7 +9,7 @@ export default function App() {
     <>
       <TopBar />
       <main>
-        <Calendar week={parseWeek(hash)} />
+        <Calendar week={parseWeek(hash)} gigId={parseGig(hash)} />
       </main>
       <footer>
         Listings come from Ticketmaster and DICE, and are updated every night.

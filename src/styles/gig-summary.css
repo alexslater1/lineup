@@ -1,4 +1,6 @@
 .gig-summary {
+  position: relative;
+  isolation: isolate; /* keeps the ticket link under the sticky dates */
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   justify-items: start;
@@ -13,12 +15,24 @@
   max-width: 100%;
 }
 
-.gig-summary strong {
+.gig-summary .open {
   font-weight: 600;
   color: var(--ink);
+  text-decoration: none;
 }
 
-.gig-summary.cancelled strong {
+/* The whole summary opens the gig, apart from the ticket link */
+.gig-summary .open::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.gig-summary:hover .open {
+  text-decoration: underline;
+}
+
+.gig-summary.cancelled .open {
   text-decoration: line-through;
 }
 
@@ -29,6 +43,8 @@
   color: var(--accent-text);
 }
 
-.gig-summary a {
+.gig-summary .tickets {
+  position: relative;
+  z-index: 1;
   color: var(--accent-text);
 }

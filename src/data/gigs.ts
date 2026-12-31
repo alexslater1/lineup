@@ -20,7 +20,7 @@ export async function loadGigs(first: string): Promise<Gig[]> {
     const { data } = await supabase
       .from("gigs")
       .select(
-        "id, venueId:venue_id, night, startsAt:starts_at, title, genre, priceFrom:price_from, priceTo:price_to, status, movedFrom:moved_from, ticketUrl:ticket_url, artists:gig_artists(...artists(id, name))",
+        "id, venueId:venue_id, night, startsAt:starts_at, title, genre, priceFrom:price_from, priceTo:price_to, status, movedFrom:moved_from, ticketUrl:ticket_url, artists:gig_artists(...artists(id, name, spotifyId:spotify_id, spotifyIsGuess:spotify_is_guess, youtubeUrl:youtube_url, instagramUrl:instagram_url))",
       )
       .gte("night", first)
       .order("night")

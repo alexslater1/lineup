@@ -1,9 +1,18 @@
-import { shortDate } from "./dates.ts";
+import { londonTime, longDate, shortDate, weekdayName } from "./dates.ts";
 
 export interface Venue {
   id: string;
   name: string;
   listingsUrl: string;
+}
+
+export interface Artist {
+  id: number;
+  name: string;
+  spotifyId: string | null;
+  spotifyIsGuess: boolean; // matched by name alone
+  youtubeUrl: string | null;
+  instagramUrl: string | null;
 }
 
 export interface Gig {
@@ -18,7 +27,7 @@ export interface Gig {
   status: "scheduled" | "rescheduled" | "postponed" | "cancelled";
   movedFrom: string | null;
   ticketUrl: string;
-  artists: { id: number; name: string }[]; // headliner first
+  artists: Artist[]; // headliner first
 }
 
 export interface VenueWeek {
@@ -44,6 +53,14 @@ export function gigsByVenue(
 
 function sortName({ name }: Venue): string {
   return name.replace(/^The /, "");
+}
+
+/** The date and time a gig starts, with the night if that's the day before. */
+export function whenText({ night, startsAt }: Gig): string {
+  if (!startsAt) return `${longDate(night)}, time not listed`;
+  const { day, time } = londonTime(new Date(startsAt));
+  const start = `${longDate(day)}, ${time}`;
+  return day === night ? start : `${start} (${weekdayName(night)} night)`;
 }
 
 /** What a ticket costs, or null if the listing doesn't say. */

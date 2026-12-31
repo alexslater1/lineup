@@ -48,6 +48,10 @@ const WEEKDAY = new Intl.DateTimeFormat("en-GB", {
   weekday: "short",
   timeZone: "UTC",
 });
+const LONG_WEEKDAY = new Intl.DateTimeFormat("en-GB", {
+  weekday: "long",
+  timeZone: "UTC",
+});
 const DAY_AND_MONTH = new Intl.DateTimeFormat("en-GB", {
   day: "numeric",
   month: "short",
@@ -62,6 +66,16 @@ const LONG_DATE = new Intl.DateTimeFormat("en-GB", {
 export function shortDate(day: string): string {
   const date = new Date(day);
   return `${WEEKDAY.format(date)} ${DAY_AND_MONTH.format(date)}`;
+}
+
+/** Writes 2027-03-05 as Friday 5 March 2027. */
+export function longDate(day: string): string {
+  return `${weekdayName(day)} ${LONG_DATE.format(new Date(day))}`;
+}
+
+/** Writes 2027-03-05 as Friday. */
+export function weekdayName(day: string): string {
+  return LONG_WEEKDAY.format(new Date(day));
 }
 
 /** Writes the week from 2027-03-01 as 1 to 7 March 2027. */

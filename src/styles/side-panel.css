@@ -1,0 +1,49 @@
+.side-panel {
+  width: 440px;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0 0 0 auto;
+  padding: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 0;
+  border-left: 1px solid var(--border);
+  background: var(--page);
+  color: var(--ink);
+}
+
+.side-panel::backdrop {
+  background: rgba(0, 0, 0, 0.35);
+}
+
+.side-panel > div {
+  min-height: 100%;
+  padding: 0 24px 32px;
+}
+
+.side-panel .close {
+  position: sticky;
+  top: 12px;
+  display: block;
+  height: 44px;
+  margin: 12px 0 12px auto;
+  padding: 0 16px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+@media (max-width: 600px) {
+  .side-panel {
+    width: 100%;
+    border-left: 0;
+  }
+
+  .side-panel > div {
+    padding: 0 16px 32px;
+  }
+}

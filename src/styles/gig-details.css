@@ -1,0 +1,52 @@
+.gig-details {
+  overflow-wrap: anywhere;
+}
+
+.gig-details .change {
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: var(--wash);
+  color: var(--accent-text);
+}
+
+.gig-details h2 {
+  margin: 4px 0 16px;
+  font-size: 22px;
+  line-height: 1.25;
+  font-weight: 650;
+}
+
+.gig-details dl {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 6px 16px;
+  margin: 0 0 20px;
+}
+
+.gig-details dt {
+  color: var(--ink-2);
+}
+
+.gig-details dd {
+  margin: 0;
+}
+
+.gig-details dd a {
+  color: var(--accent-text);
+}
+
+.gig-details .tickets {
+  display: inline-block;
+  padding: 10px 16px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.gig-details ul {
+  margin: 24px 0 0;
+  padding: 0;
+  list-style: none;
+}
