@@ -3,6 +3,7 @@ import {
   changeText,
   gigsByVenue,
   priceText,
+  staleText,
   whenText,
   type Gig,
   type Venue,
@@ -35,6 +36,7 @@ function venue(id: string, name: string): Venue {
     name,
     listingsUrl: `https://example.com/${id}`,
     listed: true,
+    lastReadAt: "2027-03-01T03:17:00Z",
   };
 }
 
@@ -74,6 +76,27 @@ describe("gigsByVenue", () => {
       gigsByVenue([old], [gig()], first, last);
     expect(inWeek("2027-03-01", "2027-03-07")).toHaveLength(1);
     expect(inWeek("2027-03-08", "2027-03-14")).toEqual([]);
+  });
+});
+
+describe("staleText", () => {
+  const foundry = venue("foundry", "The Foundry");
+
+  it("says when a venue was last read once that's over a week ago", () => {
+    const at = (now: string) => staleText(foundry, new Date(now));
+    expect(at("2027-03-08T03:17:00Z")).toBeNull();
+    expect(at("2027-03-08T03:18:00Z")).toBe("Not updated since Mon 1 Mar");
+  });
+
+  it("gives the date in London", () => {
+    const late = { ...foundry, lastReadAt: "2027-07-01T23:30:00Z" };
+    expect(staleText(late, new Date("2027-07-10T12:00:00Z"))).toBe(
+      "Not updated since Fri 2 Jul",
+    );
+  });
+
+  it("says when a venue has never been read", () => {
+    expect(staleText({ ...foundry, lastReadAt: null })).toBe("Not updated yet");
   });
 });
 

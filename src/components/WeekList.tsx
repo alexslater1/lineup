@@ -3,6 +3,7 @@ import type { VenueWeek } from "../lib/gigs.ts";
 import { isCrossedOff, type GigMarks, type Marks } from "../lib/marks.ts";
 import "../styles/week-list.css";
 import { GigSummary } from "./GigSummary.tsx";
+import { VenueLink } from "./VenueLink.tsx";
 
 interface WeekListProps {
   nights: string[];
@@ -41,14 +42,7 @@ export function WeekList({
           <ul>
             {gigs.map(({ venue, gig }) => (
               <li key={gig.id}>
-                <a
-                  className="venue"
-                  href={venue.listingsUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  {venue.name}
-                </a>
+                <VenueLink venue={venue} />
                 <GigSummary
                   gig={gig}
                   mark={gigMarks.get(gig.id) ?? null}

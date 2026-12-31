@@ -32,12 +32,12 @@
   overflow-wrap: break-word;
 }
 
-.week-list .venue {
+.week-list .venue-link {
   color: var(--ink-2);
   font-size: 13px;
   text-decoration: none;
 }
 
-.week-list .venue:hover {
+.week-list .venue-link:hover {
   text-decoration: underline;
 }

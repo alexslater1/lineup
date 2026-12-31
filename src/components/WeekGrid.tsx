@@ -3,6 +3,7 @@ import type { VenueWeek } from "../lib/gigs.ts";
 import { isCrossedOff, type GigMarks, type Marks } from "../lib/marks.ts";
 import "../styles/week-grid.css";
 import { GigSummary } from "./GigSummary.tsx";
+import { VenueLink } from "./VenueLink.tsx";
 
 interface WeekGridProps {
   nights: string[];
@@ -42,9 +43,7 @@ export function WeekGrid({
           {rows.map(({ venue, gigs }) => (
             <tr key={venue.id}>
               <th scope="row">
-                <a href={venue.listingsUrl} target="_blank" rel="noreferrer">
-                  {venue.name}
-                </a>
+                <VenueLink venue={venue} />
               </th>
               {nights.map((night) => (
                 <td key={night}>

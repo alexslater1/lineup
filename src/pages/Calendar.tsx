@@ -5,6 +5,7 @@ import { LoadError } from "../components/LoadError.tsx";
 import { PendingGigs } from "../components/PendingGigs.tsx";
 import { SidePanel } from "../components/SidePanel.tsx";
 import { StatusFilter } from "../components/StatusFilter.tsx";
+import { VenueLink } from "../components/VenueLink.tsx";
 import { WeekGrid } from "../components/WeekGrid.tsx";
 import { WeekList } from "../components/WeekList.tsx";
 import { useMedia } from "../components/useMedia.ts";
@@ -363,9 +364,7 @@ function Week({
           <ul>
             {quiet.map(({ venue }) => (
               <li key={venue.id}>
-                <a href={venue.listingsUrl} target="_blank" rel="noreferrer">
-                  {venue.name}
-                </a>
+                <VenueLink venue={venue} />
               </li>
             ))}
           </ul>

@@ -5,7 +5,10 @@ do $$
 begin
 
 insert into lineup.venues (id, name, listings_url, last_read_at)
-select id, name, 'https://example.com/' || id, now()
+select
+  id, name, 'https://example.com/' || id,
+  -- one that hasn't been read for over a week
+  case id when 'lantern-rooms' then now() - interval '8 days' else now() end
 from (values
   ('boiler-room', 'The Boiler Room'),
   ('corn-hall', 'Peckham Corn Hall'),

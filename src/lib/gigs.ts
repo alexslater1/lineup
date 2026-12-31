@@ -11,6 +11,7 @@ export interface Venue {
   name: string;
   listingsUrl: string;
   listed: boolean; // false once it's only kept for a marked gig
+  lastReadAt: string | null; // null until its gigs are first collected
 }
 
 /** The owner's choice of Spotify page, with no ID if the artist isn't there. */
@@ -79,6 +80,19 @@ export function venuesByName(venues: Venue[]): Venue[] {
 
 function sortName({ name }: Venue): string {
   return name.replace(/^The /, "");
+}
+
+const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+
+/** When a venue's gigs were last collected, if that's over a week ago. */
+export function staleText(
+  { lastReadAt }: Venue,
+  now = new Date(),
+): string | null {
+  if (!lastReadAt) return "Not updated yet";
+  const lastRead = new Date(lastReadAt);
+  if (now.getTime() - lastRead.getTime() <= WEEK_MS) return null;
+  return `Not updated since ${shortDate(londonTime(lastRead).day)}`;
 }
 
 /** The date and time a gig starts, with the night if that's the day before. */

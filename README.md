@@ -80,7 +80,7 @@ The tables are in `db/migrations/`. Anyone can read the listings, artist marks a
 
 `.github/workflows/save-gigs.yml` runs `npm run save` every night. It needs the repository secrets `DATABASE_URL`, which is the address for the `lineup_job` login, `TICKETMASTER_API_KEY`, `SPOTIFY_CLIENT_ID` and `SPOTIFY_CLIENT_SECRET`.
 
-- A venue that can't be read keeps the gigs it had, and the job is marked as failed.
+- A venue that can't be read keeps the gigs it had, and the job is marked as failed. After a week, the site says when that venue was last updated and links to its own page.
 - If Spotify stops answering, the gigs are still saved. The artists left over wait for the next night, and the job is marked as failed.
 - Only this job reads DICE. The database records each read before it starts, so running the job again won't read DICE twice in a day, even after a failure.
 
