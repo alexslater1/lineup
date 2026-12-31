@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { Artist } from "../lib/gigs.ts";
 import "../styles/artist-player.css";
 
@@ -5,13 +6,20 @@ interface ArtistPlayerProps {
   artist: Artist;
   open: boolean;
   onToggle(): void;
+  /** Shown between the player and the links. */
+  children?: ReactNode;
 }
 
 /**
  * An artist's name and where to hear them. The Spotify player loads only once
  * it's opened.
  */
-export function ArtistPlayer({ artist, open, onToggle }: ArtistPlayerProps) {
+export function ArtistPlayer({
+  artist,
+  open,
+  onToggle,
+  children,
+}: ArtistPlayerProps) {
   const { name, spotifyId, spotifyIsGuess, youtubeUrl, instagramUrl } = artist;
   return (
     <li className="artist-player">
@@ -37,6 +45,7 @@ export function ArtistPlayer({ artist, open, onToggle }: ArtistPlayerProps) {
           allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
         />
       )}
+      {children}
       <div className="links">
         {spotifyId ? (
           <ArtistLink

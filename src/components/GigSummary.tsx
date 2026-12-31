@@ -6,15 +6,24 @@ import "../styles/gig-summary.css";
 // Festivals can list more than a dozen
 const SUPPORTS_SHOWN = 3;
 
+interface GigSummaryProps {
+  gig: Gig;
+  /** Whether every artist is crossed off, which shades the gig. */
+  crossedOff: boolean;
+}
+
 /** Who's playing, with the time, genre and price in brief. Opens the gig. */
-export function GigSummary({ gig }: { gig: Gig }) {
+export function GigSummary({ gig, crossedOff }: GigSummaryProps) {
   const [headliner, ...supports] = gig.artists.map(({ name }) => name);
   const more = supports.length - SUPPORTS_SHOWN;
   const change = changeText(gig);
   const time = gig.startsAt && londonTime(new Date(gig.startsAt)).time;
   return (
-    <div className={`gig-summary ${gig.status}`}>
+    <div
+      className={`gig-summary ${gig.status} ${crossedOff ? "crossed-off" : ""}`}
+    >
       {change && <span className="change">{change}</span>}
+      {crossedOff && <span>Crossed off</span>}
       <a className="open" href={gigHash(gig)}>
         {headliner ?? gig.title}
       </a>

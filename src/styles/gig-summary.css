@@ -36,6 +36,10 @@
   text-decoration: line-through;
 }
 
+.gig-summary.crossed-off {
+  opacity: 0.55;
+}
+
 .gig-summary .change {
   padding: 0 6px;
   border-radius: 4px;

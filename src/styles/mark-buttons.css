@@ -1,0 +1,35 @@
+.mark-buttons {
+  display: flex;
+  flex-basis: 100%;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.mark-buttons button {
+  flex: 1;
+  height: 44px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+.mark-buttons button[aria-pressed="true"] {
+  border-color: var(--accent-text);
+  background: var(--wash);
+  color: var(--accent-text);
+  font-weight: 600;
+}
+
+.mark-buttons button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.mark-buttons p {
+  flex-basis: 100%;
+  margin: 0;
+}

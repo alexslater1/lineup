@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { GigDetails } from "../components/GigDetails.tsx";
 import { LoadError } from "../components/LoadError.tsx";
 import { SidePanel } from "../components/SidePanel.tsx";
@@ -5,22 +6,39 @@ import { WeekGrid } from "../components/WeekGrid.tsx";
 import { WeekList } from "../components/WeekList.tsx";
 import { useMedia } from "../components/useMedia.ts";
 import { useListings, type Listings } from "../data/useListings.ts";
+import { useMarks } from "../data/useMarks.ts";
 import { addDays, mondayOf, tonight, weekText } from "../lib/dates.ts";
 import { gigsByVenue } from "../lib/gigs.ts";
+import {
+  currentMarks,
+  hasUnjudged,
+  isCrossedOff,
+  type Mark,
+  type Marks,
+} from "../lib/marks.ts";
 import { weekHash } from "../lib/route.ts";
 import "../styles/calendar.css";
 
 interface CalendarProps {
   week: string | null;
   gigId: number | null;
+  /** Whether artists can be marked, which only the owner can do. */
+  editable: boolean;
 }
 
 /**
  * One week of gigs, with one of them open if the address gives one. Opens on
  * this week if the address doesn't say which.
  */
-export function Calendar({ week, gigId }: CalendarProps) {
+export function Calendar({ week, gigId, editable }: CalendarProps) {
   const { listings, failed, retry } = useListings();
+  const {
+    marks: savedMarks,
+    failed: marksFailed,
+    load: loadMarks,
+    changeMark,
+  } = useMarks();
+  const marks = savedMarks && currentMarks(savedMarks);
   const night = tonight();
   const thisWeek = mondayOf(night);
   // Gigs are removed once they've passed, so there's nothing before this week
@@ -46,23 +64,38 @@ export function Calendar({ week, gigId }: CalendarProps) {
           />
         </nav>
       </div>
-      {failed ? (
+      {failed && (
         <LoadError message="Couldn't load the gigs." onRetry={retry} />
-      ) : listings ? (
+      )}
+      {marksFailed && (
+        <LoadError
+          message="Couldn't load the artist marks."
+          onRetry={loadMarks}
+        />
+      )}
+      {listings && marks ? (
         <>
-          <Week listings={listings} monday={monday} tonight={night} />
+          <Week
+            listings={listings}
+            marks={marks}
+            monday={monday}
+            tonight={night}
+          />
           {gigId !== null && (
             <OpenGig
               key={gigId}
               listings={listings}
               gigId={gigId}
+              marks={marks}
+              editable={editable}
+              onMark={changeMark}
               // Replaced, so Back doesn't open the gig again
               onClose={() => window.location.replace(weekHash(monday))}
             />
           )}
         </>
       ) : (
-        <p className="lede">Loading…</p>
+        !failed && !marksFailed && <p className="lede">Loading…</p>
       )}
     </>
   );
@@ -80,16 +113,32 @@ function WeekLink({ label, to }: { label: string; to: string | null }) {
 interface OpenGigProps {
   listings: Listings;
   gigId: number;
+  marks: Marks;
+  editable: boolean;
+  onMark(artistId: number, mark: Mark | null): Promise<string | null>;
   onClose(): void;
 }
 
-function OpenGig({ listings, gigId, onClose }: OpenGigProps) {
+function OpenGig({
+  listings,
+  gigId,
+  marks,
+  editable,
+  onMark,
+  onClose,
+}: OpenGigProps) {
   const gig = listings.gigs.find(({ id }) => id === gigId);
   const venue = listings.venues.find(({ id }) => id === gig?.venueId);
   return (
     <SidePanel label={gig?.title ?? "Gig"} onClose={onClose}>
       {gig && venue ? (
-        <GigDetails gig={gig} venue={venue} />
+        <GigDetails
+          gig={gig}
+          venue={venue}
+          marks={marks}
+          editable={editable}
+          onMark={onMark}
+        />
       ) : (
         <p>This gig isn't listed any more.</p>
       )}
@@ -99,11 +148,14 @@ function OpenGig({ listings, gigId, onClose }: OpenGigProps) {
 
 interface WeekProps {
   listings: Listings;
+  marks: Marks;
   monday: string;
   tonight: string;
 }
 
-function Week({ listings, monday, tonight }: WeekProps) {
+function Week({ listings, marks, monday, tonight }: WeekProps) {
+  const [unjudgedOnly, setUnjudgedOnly] = useState(false);
+  const [hideCrossedOff, setHideCrossedOff] = useState(false);
   // Seven columns are too narrow to read below this
   const narrow = useMedia("(max-width: 860px)");
   const WeekView = narrow ? WeekList : WeekGrid;
@@ -113,14 +165,50 @@ function Week({ listings, monday, tonight }: WeekProps) {
     monday,
     addDays(monday, 6),
   );
-  const busy = rows.filter(({ gigs }) => gigs.length > 0);
+  const shown = rows
+    .map(({ venue, gigs }) => ({
+      venue,
+      gigs: gigs.filter(
+        (gig) =>
+          (!unjudgedOnly || hasUnjudged(gig, marks)) &&
+          (!hideCrossedOff || !isCrossedOff(gig, marks)),
+      ),
+    }))
+    .filter(({ gigs }) => gigs.length > 0);
   const quiet = rows.filter(({ gigs }) => gigs.length === 0);
   return (
     <>
-      {busy.length > 0 ? (
-        <WeekView monday={monday} tonight={tonight} rows={busy} />
+      <div className="filters">
+        <label>
+          <input
+            type="checkbox"
+            checked={unjudgedOnly}
+            onChange={(e) => setUnjudgedOnly(e.target.checked)}
+          />
+          Only gigs with someone not judged yet
+        </label>
+        <label>
+          <input
+            type="checkbox"
+            checked={hideCrossedOff}
+            onChange={(e) => setHideCrossedOff(e.target.checked)}
+          />
+          Hide crossed-off gigs
+        </label>
+      </div>
+      {shown.length > 0 ? (
+        <WeekView
+          monday={monday}
+          tonight={tonight}
+          rows={shown}
+          marks={marks}
+        />
       ) : (
-        <p className="lede">No gigs are listed for this week.</p>
+        <p className="lede">
+          {quiet.length < rows.length
+            ? "Every gig this week is hidden by the choices above."
+            : "No gigs are listed for this week."}
+        </p>
       )}
       {quiet.length > 0 && (
         <section className="quiet-venues">

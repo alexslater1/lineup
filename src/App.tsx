@@ -23,7 +23,11 @@ export default function App() {
         {onLogin && !owner ? (
           <Login reason="Only the owner of this site can mark artists." />
         ) : (
-          <Calendar week={parseWeek(hash)} gigId={parseGig(hash)} />
+          <Calendar
+            week={parseWeek(hash)}
+            gigId={parseGig(hash)}
+            editable={owner === true}
+          />
         )}
       </main>
       <footer>
