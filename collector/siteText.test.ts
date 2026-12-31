@@ -16,6 +16,8 @@ describe("dayIn", () => {
     ["Fri 5th March · 7:30pm", "2027-03-05"],
     ["Wed 5 Jan", "2028-01-05"],
     ["Thu 31 Dec", "2026-12-31"],
+    ["Feb 27", "2027-02-27"],
+    ["Jan 05", "2028-01-05"],
     ["Every Monday, doors at 7pm", null],
     ["Mon 5 Mar", null], // not a Monday in any year near now
     ["", null],

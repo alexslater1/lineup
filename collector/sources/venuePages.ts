@@ -16,6 +16,7 @@ export interface PageLayout {
   tickets?: string;
   price?: string;
   genres?: string;
+  acts?: string; // each act the page names apart from the title
   label?: string; // says whether it's a gig
   ignore?: string;
   notInTitle?: RegExp;
@@ -138,6 +139,77 @@ export const DINGWALLS: PageLayout = {
   },
 };
 
+// The Windmill and The Half Moon gave permission for theirs to be read
+export const WINDMILL: PageLayout = {
+  venueName: "The Windmill",
+  url: "https://www.windmillbrixton.co.uk/",
+  event: "a.EventLink",
+  title: ".title",
+  date: ".when",
+  link: "a.EventLink",
+  price: ".price",
+  notInTitle: /^NYE: | and more$/gi,
+};
+
+export const HALF_MOON: PageLayout = {
+  venueName: "The Half Moon",
+  // Leaves out the tribute acts, which often don't say that they are
+  url: "https://tickets.halfmoon.co.uk/tickets-and-events/categories/originals",
+  event: "a.Event",
+  title: ".EventBlock-name",
+  date: ".EventBlock-date",
+  link: "a.Event",
+  price: ".EventBlock-tickets",
+};
+
+export const VICTORIA: PageLayout = {
+  venueName: "The Victoria",
+  url: "https://www.jaguarshoes.com/pages/events",
+  // The page covers two other venues too
+  event: '.jsc-card[data-venue="the-victoria"]',
+  title: ".jsc-title",
+  date: ".jsc-date",
+  tickets: ".jsc-tickets",
+  price: ".jsc-price",
+  acts: ".jsc-act-name",
+  notInTitle: / \+ dj [^+]+$|(?<=\+ )guest /gi,
+  notMusic: /^wax & wine\b/i,
+};
+
+export const WATER_RATS: PageLayout = {
+  venueName: "The Water Rats",
+  url: "https://www.thewaterratsvenue.london/listings/",
+  event: "div:has(> .event_desc)",
+  title: ".event_title",
+  date: ".event_date",
+  time: ".event_time",
+  link: ".event_desc a",
+  notInTitle: / \| London, The Water Rats$/,
+  notMusic: /^page to stage\b/i,
+};
+
+export const HARRISON: PageLayout = {
+  venueName: "The Harrison",
+  url: "https://harrisonvenuelondon.com/harrison-venue-events-gigs-kings-cross/",
+  event: ".mec-event-article",
+  title: ".mec-event-title",
+  date: ".mec-event-date",
+  time: ".mec-start-time",
+  tickets: ".mec-event-title a", // the same for every date of a regular night
+  price: ".mec-cost",
+  notMusic: /\bpoetry\b/i,
+};
+
+export const MASCARA_BAR: PageLayout = {
+  venueName: "Mascara Bar",
+  url: "https://www.mascarabar.co.uk/entertainment",
+  event: ".views-field",
+  title: ".card-title",
+  date: "h3",
+  tickets: ".card-title a", // its address changes between visits
+  price: ".card-footer",
+};
+
 export async function readVenuePage(layout: PageLayout): Promise<Listings> {
   const events: SiteEvent[] = [];
   let url: string | undefined = layout.url;
@@ -184,7 +256,12 @@ export function eventsOn(page: CheerioAPI, layout: PageLayout): SiteEvent[] {
         status: "scheduled" as const,
         pageUrl: link?.href ?? layout.url,
         ticketUrl: linkTo(layout.tickets)?.href ?? null,
-        support: [],
+        support: layout.acts
+          ? event
+              .find(layout.acts)
+              .toArray()
+              .map((act) => tidy(page(act).text()))
+          : [],
         notAGig:
           (layout.label ? labelReason(textOf(layout.label)) : null) ??
           (layout.notMusic?.test(title) ? "not music" : null) ??

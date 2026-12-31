@@ -1,4 +1,5 @@
 import type { Listings } from "./gig.ts";
+import { readAcesAndEights } from "./sources/acesAndEights.ts";
 import { readCalendar } from "./sources/eventsCalendar.ts";
 import { readHopeAndAnchor } from "./sources/hopeAndAnchor.ts";
 import { readIvyHouse } from "./sources/ivyHouse.ts";
@@ -44,6 +45,12 @@ export const VENUES: Venue[] = [
     ticketmasterIds: ["KovZ9177kaV"],
   },
   {
+    id: "aces-and-eights",
+    name: "Aces and Eights",
+    listingsUrl: "https://www.acesandeightssaloonbar.com/events/",
+    readSite: readAcesAndEights,
+  },
+  {
     id: "alexandra-palace",
     name: "Alexandra Palace",
     listingsUrl: "https://www.alexandrapalace.com/whats-on/",
@@ -65,6 +72,17 @@ export const VENUES: Venue[] = [
     name: "Barfly",
     listingsUrl: "https://www.barflycamden.com/whatson",
     ticketmasterIds: ["KovZ9177aoV"],
+  },
+  {
+    id: "betsey-trotwood",
+    name: "The Betsey Trotwood",
+    listingsUrl: "https://www.thebetsey.com/music-events",
+    readSite: () =>
+      readSquarespace(
+        "https://www.thebetsey.com/music-events",
+        "The Betsey Trotwood",
+        /\bcomedy\b|\bpeople dancing\b/i,
+      ),
   },
   {
     id: "black-heart",
@@ -224,6 +242,19 @@ export const VENUES: Venue[] = [
     ticketmasterIds: ["KovZ91775af"],
   },
   {
+    id: "half-moon",
+    name: "The Half Moon",
+    listingsUrl: "https://tickets.halfmoon.co.uk/",
+    readSite: () => pages.readVenuePage(pages.HALF_MOON),
+  },
+  {
+    id: "harrison",
+    name: "The Harrison",
+    listingsUrl:
+      "https://harrisonvenuelondon.com/harrison-venue-events-gigs-kings-cross/",
+    readSite: () => pages.readVenuePage(pages.HARRISON),
+  },
+  {
     id: "heaven",
     name: "Heaven",
     listingsUrl: "https://g-a-yandheaven.co.uk/listings/",
@@ -270,6 +301,12 @@ export const VENUES: Venue[] = [
     name: "The Lower Third",
     listingsUrl: "https://thelowerthird.co.uk/whats-on/",
     ticketmasterIds: ["KovZ9177PP7", "KovZ9177qb0"],
+  },
+  {
+    id: "mascara-bar",
+    name: "Mascara Bar",
+    listingsUrl: "https://www.mascarabar.co.uk/entertainment",
+    readSite: () => pages.readVenuePage(pages.MASCARA_BAR),
   },
   {
     id: "moth-club",
@@ -440,6 +477,12 @@ export const VENUES: Venue[] = [
     ticketmasterIds: ["KovZ9177ko0"],
   },
   {
+    id: "victoria",
+    name: "The Victoria",
+    listingsUrl: "https://www.jaguarshoes.com/pages/events",
+    readSite: () => pages.readVenuePage(pages.VICTORIA),
+  },
+  {
     id: "village-underground",
     name: "Village Underground",
     listingsUrl: "https://villageunderground.co.uk/events/",
@@ -450,5 +493,17 @@ export const VENUES: Venue[] = [
     name: "The Waiting Room",
     listingsUrl: "https://thewaitingroomn16.com/",
     readSite: () => pages.readVenuePage(pages.WAITING_ROOM),
+  },
+  {
+    id: "water-rats",
+    name: "The Water Rats",
+    listingsUrl: "https://www.thewaterratsvenue.london/listings/",
+    readSite: () => pages.readVenuePage(pages.WATER_RATS),
+  },
+  {
+    id: "windmill",
+    name: "The Windmill",
+    listingsUrl: "https://www.windmillbrixton.co.uk/",
+    readSite: () => pages.readVenuePage(pages.WINDMILL),
   },
 ];

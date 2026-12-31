@@ -27,9 +27,12 @@ export function actsInTitle(title: string): string[] {
 // "Night Owls presents Pale Kites", "Loud Fridays #12: Pale Kites",
 // "Loud Week - Day Two - Pale Kites"
 const PROMOTER =
-  /^.*?\bpresents?\b[\s:.…–-]*(?=\S)|^.*#\d+[\s:.]*(?=\S)|^(?:.*\bx\s+)?(?:independ[ae]nt venue week|ivw\d*)[\s:–-]+(?=\S)|^.*\s[-–]\s+(?:day|night) (?:\d+|one|two|three|four|five|six|seven)\s+[-–]\s+(?=\S)/i;
+  /^.*?\bpresents?\b[\s:.…–-]*(?=\S)|^.*#\d+\b[\s:.]*(?=\S)|^(?:.*\bx\s+)?(?:independ[ae]nt venue week|ivw\d*)[\s:–-]+(?=\S)|^.*\s[-–]\s+(?:day|night) (?:\d+|one|two|three|four|five|six|seven)\s+[-–]\s+(?=\S)/i;
 const IN_BRACKETS = /\s*[([][^)\]]*[)\]](?!\w)/g; // not "T(i)n Lark"
 const BETWEEN_ACTS = /\s*,\s*|\s+plus\s+|\s+x\s+/i;
+// "Pale Kites with special guests Night Bus and Tin Lark"
+const WITH_SUPPORT =
+  /\s+(?:with|plus)\s+(?:(?:very\s+)?special\s+guests?|supports?)(?:\s+from)?:?\s+/i;
 /** The end of a list of acts, but not "Tin Lark and the Moths". */
 export const LAST_AND = /\s+(?:&|and)\s+(?!the\b)/i;
 // "Pale Kites UK Tour", "Pale Kites Farewell Show", "Pale Kites Album Launch"
@@ -51,7 +54,14 @@ export function actsInBill(title: string): string[] {
   const slash = bill.split("/").length > 2 ? ANY_SLASH : SPACED_SLASH;
   // "Pale Kites – Night Bus – Tin Lark – Moth", as fewer could be a subtitle
   const isDashed = bill.split(SPACED_DASH).length > 3;
-  const split = (text: string) =>
+  const split = (text: string) => {
+    const [billed, ...support] = text.split(WITH_SUPPORT);
+    return [
+      ...splitActs(billed),
+      ...support.flatMap(splitActs).flatMap((part) => part.split(LAST_AND)),
+    ];
+  };
+  const splitActs = (text: string) =>
     text
       .split(SEPARATOR)
       .flatMap((part) => (isDashed ? part.split(SPACED_DASH) : [part]))
@@ -75,7 +85,7 @@ export function actsInBill(title: string): string[] {
         .replace(/\s*[:–-]$/, "")
         .replace(IN_QUOTES, "")
         .replace(GUEST, "")
-        .replace(/\s+live$/i, "")
+        .replace(/\s+live!?$/i, "")
         .replace(OCCASION, "")
         .trim(),
     )
@@ -93,7 +103,7 @@ export function tidyTitle(title: string, venueName: string): string {
     .replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
     .replace("&", "(?:&|and)");
   const atVenue = new RegExp(
-    `(?:\\s+live)?(?:\\s+at|\\s*@|\\s+[-–|])\\s+(?:the\\s+)?${name}\\b.*$`,
+    `(?:\\s+[-–|])?(?:\\s+live)?(?:\\s+at|\\s*@|\\s+[-–|])\\s+(?:the\\s+)?${name}\\b.*$`,
     "i",
   );
   const tidied = title

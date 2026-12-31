@@ -1,4 +1,4 @@
-import { shortDate, tonight } from "../src/lib/dates.ts";
+import { addDays, shortDate, tonight } from "../src/lib/dates.ts";
 
 const MONTHS = "jan feb mar apr may jun jul aug sep oct nov dec".split(" ");
 const MONTH = `\\b(${MONTHS.join("|")})[a-z]*\\b`;
@@ -16,7 +16,8 @@ const WEEKDAY = /\b(?:mon|tue|wed|thu|fri|sat|sun)/i;
 
 /**
  * The first date in a site's text, as "YYYY-MM-DD". Without a year, it's the
- * one nearest to now that falls on the weekday given.
+ * one nearest to now that falls on the weekday given. Without a weekday
+ * either, it's the next one, or one in the last month.
  */
 export function dayIn(text: string): string | null {
   const iso = text.match(ISO_DAY)?.[0];
@@ -35,13 +36,13 @@ export function dayIn(text: string): string | null {
   if (year) return inYear(year);
   const weekday = text.match(WEEKDAY)?.[0].toLowerCase();
   const thisYear = Number(tonight().slice(0, 4));
-  return (
-    [thisYear, thisYear + 1, thisYear - 1]
-      .map(inYear)
-      .filter((day) => !Number.isNaN(Date.parse(day)))
-      .find((day) => shortDate(day).slice(0, 3).toLowerCase() === weekday) ??
-    null
-  );
+  const days = [thisYear, thisYear + 1, thisYear - 1]
+    .map(inYear)
+    .filter((day) => !Number.isNaN(Date.parse(day)));
+  const day = weekday
+    ? days.find((day) => shortDate(day).slice(0, 3).toLowerCase() === weekday)
+    : days.toSorted().find((day) => day >= addDays(tonight(), -31));
+  return day ?? null;
 }
 
 function swapped(match: RegExpMatchArray | null): string[] | null {

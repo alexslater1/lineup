@@ -13,12 +13,12 @@ const RULES: Rule[] = [
   {
     reason: "quiz, jam or open mic",
     title:
-      /\b(?:quiz|open (?:mic|decks|amp)|emom|jam (?:night|session)|karaoke|bingo)\b/i,
+      /\b(?:quiz|open (?:mic|decks|amp)|singaround|tune session|emom|jam (?:night|session)|karaoke|bingo)\b/i,
   },
   {
     reason: "club night",
     title:
-      /\bclub ?night\b|\b[6-9]0['’]?s\b.*\b(?:night|party|club)\b|\b(?:day|daytime|house|expat|throwback) party\b|\bnew year['’]?s eve\b.*\b(?:party|dj)\b|\bover[- ]30s\b|\bday fever\b/i,
+      /\bclub ?night\b|\b[6-9]0['’]?s\b.*\b(?:night|party|club)\b|\b(?:day|daytime|house|expat|throwback) party\b|\bnew year['’]?s eve\b.*\b(?:party|dj)\b|\ball[- ]nighter\b|\bover[- ]30s\b|\bday fever\b/i,
   },
   {
     reason: "DJ set",
@@ -39,7 +39,8 @@ const RULES: Rule[] = [
   },
   {
     reason: "no artists named",
-    title: /\bpromotions$|^(?:nye|new year['’]?s eve)(?: \d{4})?!?$/i,
+    title:
+      /\bpromotions$|^independent venue week(?: \d{4})?$|^(?:nye|new year['’]?s eve)(?: \d{4})?!?$/i,
   },
 ];
 

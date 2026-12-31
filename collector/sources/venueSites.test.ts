@@ -2,6 +2,7 @@ import { load } from "cheerio";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Listings } from "../gig.ts";
 import { readSiteEvents } from "../siteGigs.ts";
+import { eventsFrom, withDetails } from "./acesAndEights.ts";
 import * as calendar from "./eventsCalendar.ts";
 import * as hope from "./hopeAndAnchor.ts";
 import { readWhatsOn } from "./ivyHouse.ts";
@@ -242,6 +243,7 @@ describe("Squarespace", () => {
     '<span class="event-time-24hr"><time class="event-time-24hr">19:30</time></span>',
     '<time class="event-time-localized-start">19:30</time><time class="event-time-localized-end">23:00</time>',
     '<time class="event-time-localized">19:30</time><time class="event-time-localized">04:00</time>',
+    '<time class="event-time-localized-start">7:30 PM</time><time class="event-time-localized-end">11:00 PM</time>',
   ])("finds the start in each layout", (time) => {
     const { gigs } = read(event("Pale Kites", time));
     expect(gigs[0].startsAt).toBe("2027-07-10T18:30:00.000Z");
@@ -510,6 +512,95 @@ describe("venue pages", () => {
     expect(gigs[0].ticketUrl).toBe("https://www.spiceoflifesoho.com/events/");
   });
 
+  it("reads The Windmill, where each event is a link", () => {
+    const listings = read(
+      pages.WINDMILL,
+      `<a class="Link EventLink" href="/events/2027-03-05-pale-kites">
+        <div class="when"><span>Fri, Mar 5</span> <span>8:00 PM</span></div>
+        <span class="title name">Pale Kites, Moth and more</span>
+        <div class="price">£10adv/£15 door</div>
+      </a>`,
+    );
+    expect(billsIn(listings)).toEqual([["Pale Kites", "Moth"]]);
+    expect(listings.gigs[0]).toMatchObject({
+      sourceId: "/events/2027-03-05-pale-kites",
+      startsAt: "2027-03-05T20:00:00.000Z",
+      priceFrom: 1000,
+      priceTo: 1500,
+      ticketUrl:
+        "https://www.windmillbrixton.co.uk/events/2027-03-05-pale-kites",
+    });
+  });
+
+  it("reads only The Victoria's events, with the acts the page names", () => {
+    const card = (venue: string, title: string, ...acts: string[]) => `
+      <div class="jsc-card" data-venue="${venue}">
+        <p class="jsc-date">Fri 5 Mar, 7:30pm</p>
+        <h3 class="jsc-title">${title}</h3>
+        <ul>${acts.map((act) => `<li><span class="jsc-act-name">${act}</span></li>`).join("")}</ul>
+      </div>`;
+    const listings = read(
+      pages.VICTORIA,
+      card("hand-of-glory", "Tin Lark") +
+        card("the-victoria", "Pale Kites & Moth", "Pale Kites", "Moth", "Owl"),
+    );
+    expect(billsIn(listings)).toEqual([["Pale Kites", "Moth", "Owl"]]);
+  });
+
+  it("keeps apart the dates of one night at The Harrison", () => {
+    const night = (date: string) => `
+      <article class="mec-event-article">
+        <h4 class="mec-event-title"><a href="https://example.com/kites/">Pale Kites</a></h4>
+        <div class="mec-event-date">${date}</div>
+        <span class="mec-start-time">7:30 pm</span>
+      </article>`;
+    const { gigs } = read(
+      pages.HARRISON,
+      night("Friday 05 Mar 2027") + night("Friday 12 Mar 2027"),
+    );
+    expect(gigs.map(({ sourceId }) => sourceId)).toEqual([
+      "2027-03-05 Pale Kites",
+      "2027-03-12 Pale Kites",
+    ]);
+    expect(gigs[0].ticketUrl).toBe("https://example.com/kites/");
+  });
+
+  it("reads The Water Rats, which gives no year or weekday", () => {
+    const { gigs } = read(
+      pages.WATER_RATS,
+      `<div>
+        <div class="event_date"><span>Mar</span> <span> 05 </span></div>
+        <div class="event_desc">
+          <a href="https://example.com/pale-kites/"><div class="event_title">Pale Kites</div></a>
+          <div class="event_time">Doors: 19:30</div>
+        </div>
+      </div>`,
+    );
+    expect(gigs[0]).toMatchObject({
+      sourceId: "/pale-kites/",
+      startsAt: "2027-03-05T19:30:00.000Z",
+    });
+  });
+
+  it("leaves out Mascara Bar's karaoke and all-nighters", () => {
+    const listings = read(
+      pages.MASCARA_BAR,
+      ["Karaoke Night", "Soul All Nighter"]
+        .map(
+          (title) => `<div class="views-field">
+            <h3>Friday Mar 05 - 21:00</h3>
+            <h4 class="card-title"><a href="/events/7">${title}</a></h4>
+          </div>`,
+        )
+        .join(""),
+    );
+    expect(listings.gigs).toEqual([]);
+    expect(reasonsIn(listings)).toEqual([
+      "quiz, jam or open mic",
+      "club night",
+    ]);
+  });
+
   it("stops at Dingwalls' last page", () => {
     const next = (page: number) =>
       pages.DINGWALLS.nextPage?.(
@@ -526,5 +617,36 @@ describe("venue pages", () => {
     );
     const undated = `<div class="type-gig"><h1><a href="/gig/moth/">Moth</a></h1></div>`;
     expect(() => read(pages.DINGWALLS, undated)).toThrow("may have changed");
+  });
+});
+
+describe("Aces and Eights", () => {
+  const events = (title: string) =>
+    eventsFrom(
+      load(`<div class="listings"><div class="text">
+        <span class="event-date">Friday 5th March 2027</span><br>
+        <a href="https://example.com/kites/" class="acts">${title}</a><br>07:30 PM<br>
+        <span class="price">£5</span>
+      </div></div>`),
+    );
+  const details = (text: string) =>
+    `<div class="eve-desc"><p>${text}</p></div>`;
+
+  it("reads support acts from the event's own page", () => {
+    const [event] = events("Pale Kites 2027");
+    const page = details("Songs. With support from Moth and Tin Lark");
+    const listings = readSiteEvents([withDetails(event, page)], "The Hall");
+    expect(billsIn(listings)).toEqual([
+      ["Pale Kites 2027", "Moth", "Tin Lark"],
+    ]);
+    expect(listings.gigs[0].startsAt).toBe("2027-03-05T19:30:00.000Z");
+  });
+
+  it("leaves out comedy, by the title or the event's own page", () => {
+    expect(events("Pale Kites (WIP)")[0].notAGig).toBe("not music");
+    const [event] = events("Pale Kites");
+    expect(event.notAGig).toBeNull();
+    const page = details("A bit of stand-up about owls.");
+    expect(withDetails(event, page).notAGig).toBe("not music");
   });
 });

@@ -3,7 +3,7 @@ import { matchKey } from "../src/lib/names.ts";
 import type { Gig, GigStatus, LeftOut, Listings } from "./gig.ts";
 import { TRIBUTE, whyNotAGig } from "./notGigs.ts";
 import { mergeRepeats } from "./repeats.ts";
-import { actsInBill, tidyTitle } from "./title.ts";
+import { actsInBill, LAST_AND, tidyTitle } from "./title.ts";
 
 /** Only club nights open their doors this late. */
 export function isClubHours(doors: string): boolean {
@@ -75,8 +75,14 @@ export function readSiteEvents(
 }
 
 function artistsOf(title: string, support: string[]): Gig["artists"] {
+  const inSupport = new Set(support.map(matchKey));
+  const inTitle = actsInBill(title).flatMap((act) => {
+    // "Pale Kites & Night Bus" is two acts if the page names each of them
+    const names = act.split(LAST_AND);
+    return names.every((name) => inSupport.has(matchKey(name))) ? names : [act];
+  });
   const names = new Map<string, string>();
-  for (const name of [...actsInBill(title), ...support]) {
+  for (const name of [...inTitle, ...support]) {
     if (!names.has(matchKey(name))) names.set(matchKey(name), name);
   }
   return [...names.values()].map((name) => ({
