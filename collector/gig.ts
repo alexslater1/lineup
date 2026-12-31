@@ -12,6 +12,7 @@ export interface Gig {
   sourceId: string;
   night: string; // "YYYY-MM-DD"
   startsAt: string | null; // UTC, or null when only the date is known
+  isDoorsTime?: boolean; // true when startsAt is when the doors open
   title: string;
   genre: string | null;
   priceFrom: number | null; // pence, with fees

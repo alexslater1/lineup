@@ -8,7 +8,9 @@ The site is at [alexslater1.github.io/lineup](https://alexslater1.github.io/line
 
 Picking a gig opens it, with each artist's Spotify player or a link to search for them. Full songs need you to be logged in to Spotify in that browser, otherwise it plays short clips. Nothing loads from Spotify until you press Listen.
 
-A job on GitHub saves the listings to a database every night, and the site reads them from there. They come from Ticketmaster's [Discovery API](https://developer.ticketmaster.com/products-and-docs/apis/discovery-api/v2/) for 38 venues, and from [DICE](https://dice.fm/) for six more. DICE gave permission for this project to read those six once a day, so please ask them before doing the same. The job leaves out tribute acts, club nights, DJ sets, comedy and repeats. If it's unclear, the gig is kept. The venues are in `collector/venues.ts`.
+A job on GitHub saves the listings to a database every night, and the site reads them from there. They come from Ticketmaster's [Discovery API](https://developer.ticketmaster.com/products-and-docs/apis/discovery-api/v2/) for 38 venues, from [DICE](https://dice.fm/) for six, and from the venue's own site for another six. DICE gave permission for this project to read its six venues once a day, so please ask them before doing the same. The job leaves out tribute acts, club nights, DJ sets, comedy and repeats. If it's unclear, the gig is kept. The venues are in `collector/venues.ts`.
+
+A venue's own site is read at most once a day, slowly, and only where its `robots.txt` allows it. These sites give the time doors open, and they often list everyone playing in the title, so some line-ups are worked out from that and can be wrong.
 
 The job also finds each artist's [Spotify](https://open.spotify.com/) page. It uses the link or track in the listing if there is one. Otherwise it searches once for the name, and uses the result only if exactly one artist in it has that name. Those are marked as guesses, because they could be someone else. It looks up 300 artists a night, those playing soonest first.
 
@@ -28,11 +30,11 @@ I can also mark a gig as interested or going. The week shows which ones are mark
 
 These marks are private. The nightly job removes a gig once it has passed or is no longer listed, but the database keeps it if it's marked. Visitors can't see a kept gig or its line-up, as it being there would show that it's marked. An interested gig leaves the calendar once its night is over. One marked going is kept in a list of past gigs waiting for the diary, linked from the top of the week, until I can confirm I went. A marked gig that disappears from its source before its night says that it's no longer listed.
 
-If a listing is replaced by a new one, the gig keeps its mark. The job treats two listings as the same gig if they're at the same venue on the same night with an artist in common, unless they start more than three hours apart. If it can't tell, it keeps both.
+If a listing is replaced by a new one, the gig keeps its mark. The job treats two listings as the same gig if they're at the same venue on the same night with an artist in common, unless they start more than three hours apart, or four if only one of them gives the time doors open. If it can't tell, it keeps both.
 
 ## Adding gigs
 
-Some gigs aren't on Ticketmaster or DICE. When I'm logged in, "Add a gig" above the week takes a venue, date and artists, with the time, price and ticket link if they're known. Everyone can see these gigs. I can edit or delete them from the open gig, and the nightly job leaves them alone. If Ticketmaster or DICE lists the same gig, only mine is shown.
+Some gigs aren't in any of these listings. When I'm logged in, "Add a gig" above the week takes a venue, date and artists, with the time, price and ticket link if they're known. Everyone can see these gigs. I can edit or delete them from the open gig, and the nightly job leaves them alone. If one of them lists the same gig later, only mine is shown.
 
 ## Log in
 
@@ -52,8 +54,8 @@ The site also needs a database to read from. Set up the local one below, then co
 | Command | What it does |
 |---|---|
 | `npm test` | Runs the tests with Vitest |
-| `npm run listings` | Prints the gigs at each Ticketmaster venue, and what was left out and why. Saves nothing |
-| `npm run save:local` | Saves the gigs at the Ticketmaster venues to the local database, and looks up artists on Spotify |
+| `npm run listings` | Prints the gigs at every venue except those on DICE, and what was left out and why. Saves nothing |
+| `npm run save:local` | Saves the same venues' gigs to the local database, and looks up artists on Spotify |
 | `npm run lint` | Runs ESLint and checks formatting with Prettier |
 | `npm run format` | Formats the code with Prettier |
 | `npm run typecheck` | Checks the TypeScript types |
@@ -84,7 +86,7 @@ The tables are in `db/migrations/`. Anyone can read the listings, artist marks a
 
 - A venue that can't be read keeps the gigs it had, and the job is marked as failed. After a week, the site says when that venue was last updated and links to its own page.
 - If Spotify stops answering, the gigs are still saved. The artists left over wait for the next night, and the job is marked as failed.
-- Only this job reads DICE. The database records each read before it starts, so running the job again won't read DICE twice in a day, even after a failure.
+- Only this job reads DICE. The database records each read of DICE or a venue's own site before it starts, so running the job again won't read them twice in a day, even after a failure.
 - GitHub turns off scheduled jobs in a public repo after 60 days without a commit. If the last one is at least 50 days old, the workflow adds an empty commit to keep the job running.
 
 ## Publishing

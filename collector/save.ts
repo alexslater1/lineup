@@ -59,21 +59,23 @@ function queryWith(connection: postgres.ISql): Query {
 async function updateVenue(venue: Venue): Promise<string> {
   const isOnDice = "diceName" in venue;
   if (isOnDice && !canReadDice) return "left for the daily job";
-  if (isOnDice && !(await claimDailyRead(queryWith(sql), venue.id))) {
+  // DICE asked for one read a day, and venues' own sites get the same
+  const isOnTicketmaster = "ticketmasterIds" in venue;
+  if (!isOnTicketmaster && !(await claimDailyRead(queryWith(sql), venue.id))) {
     return "already read today";
   }
   const { gigs, leftOut } = await readVenue(venue);
   await sql.begin((transaction) =>
-    saveGigs(
-      queryWith(transaction),
-      venue.id,
-      isOnDice ? "dice" : "ticketmaster",
-      gigs,
-    ),
+    saveGigs(queryWith(transaction), venue.id, sourceOf(venue), gigs),
   );
   venuesRead.push(venue.id);
   gigs.forEach(noteTrack);
   return `${gigs.length} gigs, ${leftOut.length} left out`;
+}
+
+function sourceOf(venue: Venue): string {
+  if ("diceName" in venue) return "dice";
+  return "ticketmasterIds" in venue ? "ticketmaster" : venue.id;
 }
 
 async function readVenue(venue: Venue): Promise<Listings> {
@@ -81,6 +83,7 @@ async function readVenue(venue: Venue): Promise<Listings> {
     const events = await dice.fetchEvents(venue.listingsUrl);
     return dice.readEvents(events, venue.diceName);
   }
+  if ("readSite" in venue) return venue.readSite();
   return ticketmaster.readVenue(venue.ticketmasterIds, apiKey);
 }
 

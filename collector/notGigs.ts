@@ -12,12 +12,13 @@ const RULES: Rule[] = [
   },
   {
     reason: "quiz, jam or open mic",
-    title: /\b(?:quiz|open mic|jam (?:night|session)|karaoke|bingo)\b/i,
+    title:
+      /\b(?:quiz|open (?:mic|decks|amp)|jam (?:night|session)|karaoke|bingo)\b/i,
   },
   {
     reason: "club night",
     title:
-      /\bclub night\b|\b(?:day|daytime|house|expat|throwback) party\b|\bnew year'?s eve\b.*\b(?:party|dj)\b|\bover[- ]30s\b|\bday fever\b/i,
+      /\bclub ?night\b|\b[6-9]0['’]?s\b.*\b(?:night|party)\b|\b(?:day|daytime|house|expat|throwback) party\b|\bnew year['’]?s eve\b.*\b(?:party|dj)\b|\bover[- ]30s\b|\bday fever\b/i,
   },
   {
     reason: "DJ set",
@@ -25,11 +26,20 @@ const RULES: Rule[] = [
   },
   {
     reason: "film screening",
-    title: /\bfilm (?:in concert|with)\b/i,
+    title: /\bfilm (?:in concert|with)\b|\bscreening\b/i,
   },
   {
     reason: "not music",
-    title: /\b(?:podcast|fancast|wrestling|conference|merch market)\b/i,
+    title:
+      /\b(?:comedy night|podcast|fancast|wrestling|conference|merch market)\b/i,
+  },
+  {
+    reason: "tribute act",
+    title: /\bcovers? night\b/i,
+  },
+  {
+    reason: "no artists named",
+    title: /\bpromotions$/i,
   },
 ];
 

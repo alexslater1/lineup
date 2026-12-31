@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { actsInTitle } from "./title.ts";
+import { actsInBill, actsInTitle, tidyTitle } from "./title.ts";
 
 describe("actsInTitle", () => {
   it.each([
@@ -34,5 +34,46 @@ describe("actsInTitle", () => {
 
   it("falls back to the whole title", () => {
     expect(actsInTitle("Special Guests")).toEqual(["Special Guests"]);
+  });
+});
+
+describe("actsInBill", () => {
+  it.each([
+    [
+      "Pale Kites, Night Bus, Tin Lark",
+      ["Pale Kites", "Night Bus", "Tin Lark"],
+    ],
+    ["Pale Kites/Night Bus/Tin Lark", ["Pale Kites", "Night Bus", "Tin Lark"]],
+    ["Pale Kites // Night Bus", ["Pale Kites", "Night Bus"]],
+    ["Pale Kites / Night Bus", ["Pale Kites", "Night Bus"]],
+    ["Pale Kites plus Night Bus", ["Pale Kites", "Night Bus"]],
+    ["Night Owls Presents... Pale Kites", ["Pale Kites"]],
+    ["Loud Fridays #12. Pale Kites,Night Bus", ["Pale Kites", "Night Bus"]],
+    ["Loud Fridays: Pale Kites + friends", ["Pale Kites"]],
+    ["Pale Kites: The Autumn Tour", ["Pale Kites"]],
+    ["Pale Kites (Album Launch) + Night Bus", ["Pale Kites", "Night Bus"]],
+    ["Pale Kites Live:", ["Pale Kites"]],
+    ["AC/DC UK", ["AC/DC UK"]],
+    ["Special Guests", ["Special Guests"]],
+  ])("reads %s", (title, acts) => {
+    expect(actsInBill(title)).toEqual(acts);
+  });
+});
+
+describe("tidyTitle", () => {
+  it.each([
+    "Pale Kites at Hope & Anchor",
+    "Pale Kites Live at The Hope and Anchor, Islington, 5 March 2027",
+    "Pale Kites @ HOPE AND ANCHOR",
+    "Pale Kites - Hope & Anchor - London",
+    "**SOLD OUT** Pale Kites",
+    "SOLD OUT: Pale Kites",
+    "Pale Kites (SOLD OUT)",
+  ])("tidies %s", (title) => {
+    expect(tidyTitle(title, "Hope & Anchor")).toBe("Pale Kites");
+  });
+
+  it("leaves a title that's only the venue's name", () => {
+    expect(tidyTitle("The Hall", "The Hall")).toBe("The Hall");
   });
 });

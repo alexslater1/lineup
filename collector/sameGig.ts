@@ -1,10 +1,11 @@
 import { matchKey } from "../src/lib/names.ts";
-import { actsInTitle } from "./title.ts";
+import { actsInBill, actsInTitle } from "./title.ts";
 
 /** What tells two listings at one venue apart. */
 interface Show {
   night: string;
   startsAt: string | Date | null;
+  isDoorsTime?: boolean;
   title: string;
   artists: { name: string }[];
 }
@@ -12,11 +13,17 @@ interface Show {
 // Sources can give one gig different times, but this far apart they're an
 // early and a late show
 const MOST_HOURS_APART = 3;
+// When one gives the doors and the other the start
+const MOST_HOURS_AFTER_DOORS = 4;
 
 /** Whether two listings at one venue are for the same gig. */
 export function isSameGig(a: Show, b: Show): boolean {
   if (a.night !== b.night) return false;
-  if ((hoursApart(a, b) ?? 0) > MOST_HOURS_APART) return false;
+  const mostApart =
+    Boolean(a.isDoorsTime) === Boolean(b.isDoorsTime)
+      ? MOST_HOURS_APART
+      : MOST_HOURS_AFTER_DOORS;
+  if ((hoursApart(a, b) ?? 0) > mostApart) return false;
   return sharesArtist(a, b) || isBilledIn(a, b) || isBilledIn(b, a);
 }
 
@@ -40,7 +47,9 @@ export function sharesArtist(a: Show, b: Show): boolean {
  */
 function isBilledIn(a: Show, b: Show): boolean {
   const names = a.artists.map(({ name }) => matchKey(name));
-  const guesses = new Set(actsInTitle(a.title).map(matchKey));
+  const guesses = new Set(
+    [...actsInTitle(a.title), ...actsInBill(a.title)].map(matchKey),
+  );
   if (!names.every((name) => guesses.has(name))) return false;
   const title = ` ${wordsOf(a.title)} `;
   return b.artists.some(({ name }) => title.includes(` ${wordsOf(name)} `));

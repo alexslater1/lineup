@@ -23,3 +23,62 @@ export function actsInTitle(title: string): string[] {
     .filter((act) => !isPlaceholder(act));
   return acts.length > 0 ? acts : [title.trim()];
 }
+
+// "Night Owls presents Pale Kites", "Loud Fridays #12: Pale Kites"
+const PROMOTER = /^.*?\bpresents?\b[\s:.…–-]*(?=\S)|^.*#\d+[\s:.]*(?=\S)/i;
+const IN_BRACKETS = /\s*[([][^)\]]*[)\]]/g;
+const BETWEEN_ACTS = /\s*,\s*|\s+plus\s+/i;
+const SPACED_SLASH = /\s+\/\s*|\s*\/\s+/;
+const ANY_SLASH = /\s*\/+\s*/;
+
+/**
+ * The acts in a title from a venue's own site, which has the whole bill in it.
+ * Commas and slashes separate them there, though "Earth, Wind & Fire" is lost.
+ */
+export function actsInBill(title: string): string[] {
+  const bill = title.replace(IN_BRACKETS, "").replace(PROMOTER, "").trim();
+  // One slash could be in a name, such as AC/DC
+  const slash = bill.split("/").length > 2 ? ANY_SLASH : SPACED_SLASH;
+  const split = (text: string) =>
+    text
+      .split(SEPARATOR)
+      .flatMap((part) => part.split(slash))
+      .flatMap((part) => part.split(BETWEEN_ACTS));
+
+  // "Loud Fridays: Pale Kites + Night Bus", but not "Pale Kites: Autumn Tour"
+  const afterColon = bill.match(/^[^+/]*?:\s+(.*)$/)?.[1];
+  const isBill = afterColon !== undefined && split(afterColon).length > 1;
+  const acts = split(isBill ? afterColon : bill)
+    .map((part) =>
+      part
+        .replace(AFTER_NAME, "")
+        .replace(IN_LONDON, "")
+        .replace(/:$/, "")
+        .replace(/\s+live$/i, "")
+        .trim(),
+    )
+    .filter((act) => !isPlaceholder(act));
+  return acts.length > 0 ? acts : [title.trim()];
+}
+
+const IN_ASTERISKS = /\*+[^*]+\*+/g; // "**SOLD OUT** Pale Kites"
+const SOLD_OUT = /^sold out\b[\s:!–-]*|[\s:–-]*[([]?\bsold out\b[)\]!]*$/gi;
+
+/** A title without the venue's name or notes on tickets. */
+export function tidyTitle(title: string, venueName: string): string {
+  const name = venueName
+    .replace(/^the /i, "")
+    .replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+    .replace("&", "(?:&|and)");
+  const atVenue = new RegExp(
+    `(?:\\s+live)?(?:\\s+at|\\s*@|\\s+[-–|])\\s+(?:the\\s+)?${name}\\b.*$`,
+    "i",
+  );
+  const tidied = title
+    .replace(IN_ASTERISKS, " ")
+    .replace(SOLD_OUT, "")
+    .replace(atVenue, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  return tidied || title.trim();
+}

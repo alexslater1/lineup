@@ -81,8 +81,9 @@ export async function claimDailyRead(
  * Replaces a venue's gigs with what its source lists now. A gig listed before
  * stays the same row, even if its listing is a new one. Any no longer listed
  * are removed, or kept as they were if they're marked. Those added by hand are
- * left alone, and a listing for one of them isn't saved. Needs to run in a
- * transaction, so visitors never see a venue half saved.
+ * left alone, and a listing for one of them isn't saved. The source is the
+ * venue's ID when it's the venue's own site, which gives the time doors open.
+ * Needs to run in a transaction, so visitors never see a venue half saved.
  */
 export async function saveGigs(
   query: Query,
@@ -142,6 +143,7 @@ interface SavedGig {
   sourceId: string;
   night: string;
   startsAt: Date | null;
+  isDoorsTime: boolean;
   title: string;
   isMarked: boolean;
   artists: { name: string }[];
@@ -202,7 +204,8 @@ async function savedGigs(
 ): Promise<SavedGig[]> {
   const gigs = await query(
     `select gigs.id::text, source, source_id as "sourceId", night::text,
-        starts_at as "startsAt", title, lineup.is_marked(gigs.id) as "isMarked",
+        starts_at as "startsAt", source = venue_id as "isDoorsTime", title,
+        lineup.is_marked(gigs.id) as "isMarked",
         coalesce(
           (
             select jsonb_agg(jsonb_build_object('name', name) order by position)

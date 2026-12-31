@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   addDays,
+  londonMoment,
   londonTime,
   mondayOf,
   nightOf,
@@ -67,5 +68,16 @@ describe("weekText", () => {
     expect(weekText("2027-03-01")).toBe("1 to 7 March 2027");
     expect(weekText("2027-03-29")).toBe("29 March to 4 April 2027");
     expect(weekText("2026-12-28")).toBe("28 December 2026 to 3 January 2027");
+  });
+});
+
+describe("londonMoment", () => {
+  it("allows for summer time", () => {
+    expect(londonMoment("2027-03-05", "19:30")).toBe(
+      "2027-03-05T19:30:00.000Z",
+    );
+    expect(londonMoment("2027-07-10", "00:30")).toBe(
+      "2027-07-09T23:30:00.000Z",
+    );
   });
 });

@@ -27,6 +27,14 @@ export function londonTime(moment: Date): { day: string; time: string } {
   return { day, time };
 }
 
+/** The moment, in UTC, when it's this date and time ("HH:MM") in London. */
+export function londonMoment(day: string, time: string): string {
+  const asUtc = new Date(`${day}T${time}Z`);
+  const london = londonTime(asUtc);
+  const ahead = Date.parse(`${london.day}T${london.time}Z`) - asUtc.getTime();
+  return new Date(asUtc.getTime() - ahead).toISOString();
+}
+
 /** The Monday of the week `day` is in. */
 export function mondayOf(day: string): string {
   const weekday = new Date(`${day}T00:00Z`).getUTCDay(); // Sunday is 0

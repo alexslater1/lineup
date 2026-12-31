@@ -1,3 +1,9 @@
+import type { Listings } from "./gig.ts";
+import { readCalendar } from "./sources/eventsCalendar.ts";
+import { readHopeAndAnchor } from "./sources/hopeAndAnchor.ts";
+import { readMothClub } from "./sources/mothClub.ts";
+import { readTheSocial } from "./sources/theSocial.ts";
+
 interface VenueDetails {
   id: string;
   name: string;
@@ -14,7 +20,12 @@ export interface DiceVenue extends VenueDetails {
   diceName: string;
 }
 
-export type Venue = TicketmasterVenue | DiceVenue;
+/** A venue whose own site is read. */
+export interface SiteVenue extends VenueDetails {
+  readSite: () => Promise<Listings>;
+}
+
+export type Venue = TicketmasterVenue | DiceVenue | SiteVenue;
 
 export const VENUES: Venue[] = [
   {
@@ -35,6 +46,16 @@ export const VENUES: Venue[] = [
     listingsUrl: "https://www.alexandrapalace.com/whats-on/",
     // The main hall, the theatre and the park
     ticketmasterIds: ["KovZpZAn61lA", "KovZ9177LEf", "KovZ91771L7"],
+  },
+  {
+    id: "amersham-arms",
+    name: "The Amersham Arms",
+    listingsUrl: "https://amershamarms.co.uk/events/",
+    readSite: () =>
+      // Its feed works, but there's often nothing in it
+      readCalendar("https://amershamarms.co.uk", "The Amersham Arms", {
+        canBeEmpty: true,
+      }),
   },
   {
     id: "barfly",
@@ -97,6 +118,12 @@ export const VENUES: Venue[] = [
     ticketmasterIds: ["KovZpZAtadaA"],
   },
   {
+    id: "fox-and-firkin",
+    name: "Fox & Firkin",
+    listingsUrl: "https://foxfirkin.com/events/",
+    readSite: () => readCalendar("https://foxfirkin.com", "Fox & Firkin"),
+  },
+  {
     id: "garage",
     name: "The Garage",
     listingsUrl: "https://www.thegarage.london/live/",
@@ -129,6 +156,12 @@ export const VENUES: Venue[] = [
     ticketmasterIds: ["KovZ9177Aa7"],
   },
   {
+    id: "hope-and-anchor",
+    name: "Hope & Anchor",
+    listingsUrl: "https://hopeandanchor.info/",
+    readSite: readHopeAndAnchor,
+  },
+  {
     id: "ica",
     name: "ICA",
     listingsUrl: "https://www.ica.art/live",
@@ -153,6 +186,12 @@ export const VENUES: Venue[] = [
     ticketmasterIds: ["KovZ9177PP7", "KovZ9177qb0"],
   },
   {
+    id: "moth-club",
+    name: "MOTH Club",
+    listingsUrl: "https://mothclub.co.uk/All-Events",
+    readSite: readMothClub,
+  },
+  {
     id: "nambucca",
     name: "Nambucca",
     listingsUrl: "https://nambucca.co.uk/",
@@ -163,6 +202,13 @@ export const VENUES: Venue[] = [
     name: "New Cross Inn",
     listingsUrl: "https://www.newcrossinn.com/gigs/",
     ticketmasterIds: ["KovZpZAt6AEA"],
+  },
+  {
+    id: "new-river-studios",
+    name: "New River Studios",
+    listingsUrl: "https://newriverstudios.com/events/",
+    readSite: () =>
+      readCalendar("https://newriverstudios.com", "New River Studios"),
   },
   {
     id: "o2",
@@ -243,6 +289,12 @@ export const VENUES: Venue[] = [
     name: "The Shacklewell Arms",
     listingsUrl: "https://www.shacklewellarms.com/events",
     diceName: "The Shacklewell Arms",
+  },
+  {
+    id: "the-social",
+    name: "The Social",
+    listingsUrl: "https://www.thesocial.com/events/",
+    readSite: readTheSocial,
   },
   {
     id: "st-matthias-church",

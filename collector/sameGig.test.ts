@@ -30,6 +30,14 @@ describe("isSameGig", () => {
     expect(isSameGig(early, show("19:01", "Pale Kites"))).toBe(false);
   });
 
+  it("allows four hours between doors and a start", () => {
+    const doors = { ...show("16:00", "Pale Kites"), isDoorsTime: true };
+    expect(isSameGig(doors, show("20:00", "Pale Kites"))).toBe(true);
+    expect(isSameGig(show("20:01", "Pale Kites"), doors)).toBe(false);
+    const alsoDoors = { ...show("20:00", "Pale Kites"), isDoorsTime: true };
+    expect(isSameGig(doors, alsoDoors)).toBe(false);
+  });
+
   it("fits a gig with no time anywhere in the night", () => {
     const untimed = show(null, "Pale Kites");
     expect(isSameGig(untimed, show("14:00", "Pale Kites"))).toBe(true);

@@ -226,6 +226,17 @@ describe("saveGigs", () => {
     expect(await savedGigs()).toEqual([before]);
   });
 
+  it("knows a venue's own site gives the time doors open", async () => {
+    const doors = { startsAt: "2027-03-05T18:00:00Z", isDoorsTime: true };
+    await saveGigs(query, HALL.id, HALL.id, [gig("1", doors)]);
+    const [before] = (await savedGigs()) as { id: number }[];
+    await markGig("1");
+    await saveAtHall(gig("a", { startsAt: "2027-03-05T21:30:00Z" }));
+    expect(await savedGigs()).toMatchObject([
+      { id: before.id, source_id: "a", listed: true },
+    ]);
+  });
+
   it("finds the marked gig when its listing had already gone", async () => {
     await saveAtHall(gig("a"));
     await markGig("a");
