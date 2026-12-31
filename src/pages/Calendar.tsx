@@ -10,6 +10,7 @@ import { WeekGrid } from "../components/WeekGrid.tsx";
 import { WeekList } from "../components/WeekList.tsx";
 import { useMedia } from "../components/useMedia.ts";
 import { saveChosenPage } from "../data/artistPages.ts";
+import { addToDiary, removeFromDiary } from "../data/diary.ts";
 import { useListings, type Listings } from "../data/useListings.ts";
 import { useMarks } from "../data/useMarks.ts";
 import {
@@ -20,7 +21,13 @@ import {
   weekText,
 } from "../lib/dates.ts";
 import { BY_HAND, type GigEntry } from "../lib/gigEntry.ts";
-import { gigsByVenue, type ChosenPage, type VenueWeek } from "../lib/gigs.ts";
+import {
+  gigsByVenue,
+  type ChosenPage,
+  type Gig,
+  type Venue,
+  type VenueWeek,
+} from "../lib/gigs.ts";
 import {
   currentMarks,
   hasStatus,
@@ -102,6 +109,22 @@ export function Calendar({
     }
     await loadListings();
     return null;
+  }
+
+  // The mark goes last, so a gig stays in the list until the rest is done
+  async function confirmWent(gig: Gig, venue: Venue) {
+    if (!(await addToDiary(gig, venue))) {
+      return "Couldn't save that. Check your connection and try again.";
+    }
+    return changeGigMark(gig.id, null);
+  }
+
+  async function confirmMissed({ id }: Gig) {
+    // It's in the diary if "I went" was pressed but its mark couldn't be removed
+    if (!(await removeFromDiary(id))) {
+      return "Couldn't save that. Check your connection and try again.";
+    }
+    return changeGigMark(id, null);
   }
 
   function leaveDeleted() {
@@ -192,7 +215,12 @@ export function Calendar({
           )}
           {pendingOpen && editable && (
             <SidePanel label="Waiting for the diary" onClose={closePanel}>
-              <PendingGigs gigs={pending} venues={listings.venues} />
+              <PendingGigs
+                gigs={pending}
+                venues={listings.venues}
+                onWent={confirmWent}
+                onMissed={confirmMissed}
+              />
             </SidePanel>
           )}
         </>

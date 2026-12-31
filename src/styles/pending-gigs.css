@@ -38,3 +38,29 @@
   color: var(--accent-text);
   font-size: 13px;
 }
+
+.pending-gigs a {
+  color: var(--accent-text);
+}
+
+.pending-gigs .answers {
+  display: flex;
+  gap: 8px;
+  margin: 8px 0;
+}
+
+.pending-gigs button {
+  flex: 1;
+  height: 44px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+.pending-gigs button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}

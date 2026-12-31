@@ -32,7 +32,7 @@ I tick the artists I like, cross off the ones that aren't for me, and mark the r
 
 I can also mark a gig as interested or going. The week shows which ones are marked, and they're never shaded or hidden because of crosses. When I'm logged in, I can also show only the interested ones or only the going ones. Venues and nights with nothing to show are left out.
 
-These marks are private. The nightly job removes a gig once it has passed or is no longer listed, but the database keeps it if it's marked. Visitors can't see a kept gig or its line-up, as it being there would show that it's marked. An interested gig leaves the calendar once its night is over. One marked going is kept in a list of past gigs waiting for the diary, linked from the top of the week, until I can confirm I went. A marked gig that disappears from its source before its night says that it's no longer listed.
+These marks are private. The nightly job removes a gig once it has passed or is no longer listed, but the database keeps it if it's marked. Visitors can't see a kept gig or its line-up, as it being there would show that it's marked. An interested gig leaves the calendar once its night is over. One marked going is kept in a list of past gigs waiting for the diary, linked from the top of the week, until I say whether I went. A marked gig that disappears from its source before its night says that it's no longer listed.
 
 If a listing is replaced by a new one, the gig keeps its mark. The job treats two listings as the same gig if they're at the same venue on the same night with an artist or the whole title in common, unless they start more than three hours apart, or four if only one of them gives the time doors open. If it can't tell, it keeps both.
 
@@ -42,7 +42,9 @@ Some gigs aren't in any of these listings. When I'm logged in, "Add a gig" above
 
 ## Diary
 
-The Diary link in the top bar lists the gigs I've been to, year by year with the latest first. Each has its line-up, venue and city, my rating out of 10 if I've given one, and a link to its page on [setlist.fm](https://www.setlist.fm/) if I have it. They were brought in from an earlier project. setlist.fm gave permission to keep the line-ups that came from there. Anyone can read the diary.
+The Diary link in the top bar lists the gigs I've been to, year by year with the latest first. Each has its line-up, venue and city, my rating out of 10 if I've given one, and a link to its page on [setlist.fm](https://www.setlist.fm/) if I have it. The older ones were brought in from an earlier project. setlist.fm gave permission to keep the line-ups that came from there. Anyone can read the diary.
+
+A gig never goes in by itself. Once one I marked as going has passed, I say "I went" or "I didn't go" in the list of past gigs. Only its night, venue and artists are copied to the diary, and either answer takes the mark off, so the nightly job removes the listing. One I added by hand stays in the database, but no longer shows.
 
 ## Log in
 
