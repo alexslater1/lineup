@@ -14,3 +14,15 @@ export function addDays(day: string, n: number): string {
 export function nightOf(day: string, time: string): string {
   return time < "06:00" ? addDays(day, -1) : day;
 }
+
+const LONDON_CLOCK = new Intl.DateTimeFormat("sv-SE", {
+  timeZone: "Europe/London",
+  dateStyle: "short",
+  timeStyle: "short",
+}); // Swedish style is "2027-03-05 19:00"
+
+/** The date and time ("HH:MM") in London at a given moment. */
+export function londonTime(moment: Date): { day: string; time: string } {
+  const [day, time] = LONDON_CLOCK.format(moment).split(" ");
+  return { day, time };
+}

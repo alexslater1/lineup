@@ -69,6 +69,8 @@ describe("readEvents", () => {
         startsAt: "2027-03-05T19:00:00Z",
         title: "Pale Kites - Autumn Tour",
         genre: "Rock",
+        priceFrom: null,
+        priceTo: null,
         status: "scheduled",
         ticketUrl: "https://example.com/tickets",
         artists: [

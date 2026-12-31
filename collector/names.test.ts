@@ -6,6 +6,7 @@ describe("matchKey", () => {
     ["Pale Kites", "PALE KITES"],
     ["Zoë & the Larks", "Zoe and The Larks"],
     ["Night-Bus!", "Night Bus"],
+    ["The Night Bus", "Night Bus"],
   ])("matches %s and %s", (a, b) => {
     expect(matchKey(a)).toBe(matchKey(b));
   });

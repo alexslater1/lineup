@@ -112,6 +112,8 @@ export function readEvents(events: TicketmasterEvent[]): Listings {
       startsAt: event.dates.start.dateTime ?? null,
       title,
       genre: genreOf(event),
+      priceFrom: null, // it never gives one
+      priceTo: null,
       status: statusOf(event),
       ticketUrl: event.url,
       artists: artistsOf(event),

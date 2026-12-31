@@ -1,10 +1,20 @@
-export interface Venue {
+interface VenueDetails {
   id: string;
   name: string;
   listingsUrl: string;
+}
+
+export interface TicketmasterVenue extends VenueDetails {
   /** Ticketmaster lists some venues more than once, or each room separately. */
   ticketmasterIds: string[];
 }
+
+/** A venue with DICE's widget on its listings page, and DICE's name for it. */
+export interface DiceVenue extends VenueDetails {
+  diceName: string;
+}
+
+export type Venue = TicketmasterVenue | DiceVenue;
 
 export const VENUES: Venue[] = [
   {
@@ -39,6 +49,12 @@ export const VENUES: Venue[] = [
     ticketmasterIds: ["KovZpZAn1nFA"],
   },
   {
+    id: "blue-basement",
+    name: "The Blue Basement",
+    listingsUrl: "https://thirdmanstore.co.uk/pages/events",
+    diceName: "The Blue Basement",
+  },
+  {
     id: "british-airways-arc",
     name: "British Airways ARC",
     listingsUrl: "https://www.britishairwaysarc.co.uk/whats-on/",
@@ -49,6 +65,12 @@ export const VENUES: Venue[] = [
     name: "Bush Hall",
     listingsUrl: "https://bushhallmusic.co.uk/pages/whats-on",
     ticketmasterIds: ["KovZpZAn1AAA"],
+  },
+  {
+    id: "colours-hoxton",
+    name: "Colours Hoxton",
+    listingsUrl: "https://colourshoxton.com/live-club/",
+    diceName: "Colours Hoxton",
   },
   {
     id: "electric-ballroom",
@@ -175,6 +197,12 @@ export const VENUES: Venue[] = [
     ticketmasterIds: ["KovZ9177AO7"],
   },
   {
+    id: "old-blue-last",
+    name: "The Old Blue Last",
+    listingsUrl: "https://www.theoldbluelast.com/tickets",
+    diceName: "The Old Blue Last",
+  },
+  {
     id: "oslo",
     name: "Oslo",
     listingsUrl: "https://www.oslohackney.com/events/",
@@ -205,6 +233,18 @@ export const VENUES: Venue[] = [
     ticketmasterIds: ["KovZ91776r0"],
   },
   {
+    id: "sebright-arms",
+    name: "Sebright Arms",
+    listingsUrl: "https://www.sebrightarms.com/sebright-arms-whats-on",
+    diceName: "Sebright Arms",
+  },
+  {
+    id: "shacklewell-arms",
+    name: "The Shacklewell Arms",
+    listingsUrl: "https://www.shacklewellarms.com/events",
+    diceName: "The Shacklewell Arms",
+  },
+  {
     id: "st-matthias-church",
     name: "St Matthias Church",
     // Its own site doesn't list gigs
@@ -218,6 +258,12 @@ export const VENUES: Venue[] = [
     listingsUrl:
       "https://stpancrasoldchurch.posp.co.uk/concerts-gigs-event-hire/",
     ticketmasterIds: ["KovZ91779gV"],
+  },
+  {
+    id: "strongroom",
+    name: "Strongroom",
+    listingsUrl: "https://www.strongroombar.com/whats-on/",
+    diceName: "Strongroom",
   },
   {
     id: "troubadour",

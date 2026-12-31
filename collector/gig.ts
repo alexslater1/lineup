@@ -14,6 +14,8 @@ export interface Gig {
   startsAt: string | null; // UTC, or null when only the date is known
   title: string;
   genre: string | null;
+  priceFrom: number | null; // pence, with fees
+  priceTo: number | null;
   status: GigStatus;
   ticketUrl: string;
   artists: GigArtist[]; // headliner first
