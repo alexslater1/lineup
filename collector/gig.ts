@@ -19,6 +19,7 @@ export interface Gig {
   status: GigStatus;
   ticketUrl: string;
   artists: GigArtist[]; // headliner first
+  spotifyTrackId: string | null; // by someone on the bill, but not who
 }
 
 /** A listing that isn't shown, and why. */

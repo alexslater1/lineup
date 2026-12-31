@@ -24,8 +24,10 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - name: Read every venue and save its gigs
+      - name: Save every venue's gigs and look up new artists
         run: npm run save
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           TICKETMASTER_API_KEY: ${{ secrets.TICKETMASTER_API_KEY }}
+          SPOTIFY_CLIENT_ID: ${{ secrets.SPOTIFY_CLIENT_ID }}
+          SPOTIFY_CLIENT_SECRET: ${{ secrets.SPOTIFY_CLIENT_SECRET }}

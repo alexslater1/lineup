@@ -1,20 +1,33 @@
-// The daily job: reads every venue and saves its gigs to DATABASE_URL. Only
-// that job should pass --dice, as DICE agreed to one read a day and each
-// database keeps its own count.
+// The daily job: reads every venue, saves its gigs to DATABASE_URL and looks up
+// new artists on Spotify. Only that job should pass --dice, as DICE agreed to
+// one read a day and each database keeps its own count.
 import postgres from "postgres";
-import type { Listings } from "./gig.ts";
+import type { Gig, Listings } from "./gig.ts";
+import { matchKey } from "./names.ts";
 import * as dice from "./sources/dice.ts";
 import * as ticketmaster from "./sources/ticketmaster.ts";
-import { claimDailyRead, type Query, saveGigs, saveVenues } from "./store.ts";
+import { findArtist, logIn } from "./spotify.ts";
+import {
+  claimDailyRead,
+  type Query,
+  saveArtistPage,
+  saveGigs,
+  saveVenues,
+  uncheckedArtists,
+} from "./store.ts";
 import { type Venue, VENUES } from "./venues.ts";
 
-const apiKey = process.env.TICKETMASTER_API_KEY;
-if (!apiKey) throw new Error("TICKETMASTER_API_KEY isn't set");
-const databaseUrl = process.env.DATABASE_URL;
-if (!databaseUrl) throw new Error("DATABASE_URL isn't set");
+// Spotify's limit isn't known. Any artists left over wait for the next run
+const LOOKUPS_PER_RUN = 300;
+
+const apiKey = setting("TICKETMASTER_API_KEY");
+const databaseUrl = setting("DATABASE_URL");
+const spotifyClientId = setting("SPOTIFY_CLIENT_ID");
+const spotifyClientSecret = setting("SPOTIFY_CLIENT_SECRET");
 const canReadDice = process.argv.includes("--dice");
 
 const sql = postgres(databaseUrl, { max: 1 });
+const trackIds = new Map<string, string>(); // by the artist's match name
 
 try {
   await sql.begin((transaction) => saveVenues(queryWith(transaction), VENUES));
@@ -27,8 +40,15 @@ try {
       process.exitCode = 1;
     }
   }
+  await lookUpArtists();
 } finally {
   await sql.end();
+}
+
+function setting(name: string): string {
+  const value = process.env[name];
+  if (!value) throw new Error(`${name} isn't set`);
+  return value;
 }
 
 function queryWith(connection: postgres.ISql): Query {
@@ -50,6 +70,7 @@ async function updateVenue(venue: Venue): Promise<string> {
       gigs,
     ),
   );
+  gigs.forEach(noteTrack);
   return `${gigs.length} gigs, ${leftOut.length} left out`;
 }
 
@@ -58,5 +79,25 @@ async function readVenue(venue: Venue): Promise<Listings> {
     const events = await dice.fetchEvents(venue.listingsUrl);
     return dice.readEvents(events, venue.diceName);
   }
-  return ticketmaster.readVenue(venue.ticketmasterIds, apiKey!);
+  return ticketmaster.readVenue(venue.ticketmasterIds, apiKey);
+}
+
+function noteTrack({ spotifyTrackId, artists }: Gig): void {
+  if (!spotifyTrackId) return;
+  for (const { name } of artists) trackIds.set(matchKey(name), spotifyTrackId);
+}
+
+async function lookUpArtists(): Promise<void> {
+  const query = queryWith(sql);
+  const artists = await uncheckedArtists(query, LOOKUPS_PER_RUN);
+  if (artists.length === 0) return;
+
+  const token = await logIn(spotifyClientId, spotifyClientSecret);
+  let found = 0;
+  for (const { name, match_name } of artists) {
+    const page = await findArtist(token, name, trackIds.get(match_name));
+    await saveArtistPage(query, match_name, page);
+    if (page) found++;
+  }
+  console.log(`Spotify: found ${found} of ${artists.length} artists`);
 }

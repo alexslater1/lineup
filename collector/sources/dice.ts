@@ -2,6 +2,7 @@ import { londonTime, nightOf } from "../../src/lib/dates.ts";
 import type { Gig, GigArtist, GigStatus, LeftOut, Listings } from "../gig.ts";
 import { matchKey } from "../names.ts";
 import { TRIBUTE, whyNotAGig } from "../notGigs.ts";
+import { spotifyIdIn } from "../spotify.ts";
 import { actsInTitle, isPlaceholder } from "../title.ts";
 
 const EVENTS_URL = "https://partners-endpoint.dice.fm/api/v2/events";
@@ -23,6 +24,7 @@ export interface DiceEvent {
   flags: string[];
   artists: string[];
   lineup: { details: string }[];
+  spotify_tracks: { open_url: string }[]; // one at most
   ticket_types: { price: { total: number }; sold_out: boolean }[];
 }
 
@@ -95,6 +97,7 @@ export function readEvents(events: DiceEvent[], diceName: string): Listings {
       status: statusOf(event),
       ticketUrl: event.url,
       artists: artistsOf(event),
+      spotifyTrackId: spotifyIdIn(event.spotify_tracks[0]?.open_url, "track"),
     });
   }
   return { gigs, leftOut };

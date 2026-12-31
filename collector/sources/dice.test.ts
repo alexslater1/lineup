@@ -12,6 +12,7 @@ function event(name: string, changes: Partial<DiceEvent> = {}): DiceEvent {
     flags: ["going_ahead"],
     artists: [],
     lineup: [{ details: "Doors open" }],
+    spotify_tracks: [],
     ticket_types: [ticket(1200)],
     ...changes,
   };
@@ -36,7 +37,14 @@ const reasonFor = (name: string, changes?: Partial<DiceEvent>) =>
 
 describe("readEvents", () => {
   it("reads a gig", () => {
-    expect(gigFrom(" Pale Kites ", { artists: ["Pale Kites"] })).toEqual({
+    expect(
+      gigFrom(" Pale Kites ", {
+        artists: ["Pale Kites"],
+        spotify_tracks: [
+          { open_url: "https://open.spotify.com/track/0123456789abcdefABCDEF" },
+        ],
+      }),
+    ).toEqual({
       sourceId: "event-1",
       night: "2027-03-05",
       startsAt: "2027-03-05T19:00:00Z",
@@ -54,6 +62,7 @@ describe("readEvents", () => {
           instagramUrl: null,
         },
       ],
+      spotifyTrackId: "0123456789abcdefABCDEF",
     });
   });
 

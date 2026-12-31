@@ -6,6 +6,8 @@ The site is at [alexslater1.github.io/lineup](https://alexslater1.github.io/line
 
 A job on GitHub saves the listings to a database every night, ready for the site to show. They come from Ticketmaster's [Discovery API](https://developer.ticketmaster.com/products-and-docs/apis/discovery-api/v2/) for 38 venues, and from [DICE](https://dice.fm/) for six more. DICE gave permission for this project to read those six once a day, so please ask them before doing the same. The job leaves out tribute acts, club nights, DJ sets, comedy and repeats. If it's unclear, the gig is kept. The venues are in `collector/venues.ts`.
 
+The job also finds each artist's [Spotify](https://open.spotify.com/) page. It uses the link or track in the listing if there is one. Otherwise it searches once for the name, and uses the result only if exactly one artist in it has that name. Those are saved as guesses. It looks up 300 artists a night, those playing soonest first.
+
 ## Run it yourself
 
 It needs [Node.js](https://nodejs.org/) 24, the version in `.nvmrc`.
@@ -19,13 +21,13 @@ npm run dev    # then open http://localhost:5173
 |---|---|
 | `npm test` | Runs the tests with Vitest |
 | `npm run listings` | Prints the gigs at each Ticketmaster venue, and what was left out and why. Saves nothing |
-| `npm run save:local` | Saves the gigs at the Ticketmaster venues to the local database |
+| `npm run save:local` | Saves the gigs at the Ticketmaster venues to the local database, and looks up artists on Spotify |
 | `npm run lint` | Runs ESLint and checks formatting with Prettier |
 | `npm run format` | Formats the code with Prettier |
 | `npm run typecheck` | Checks the TypeScript types |
 | `npm run build` | Checks types and builds the site into `dist/` |
 
-Listings need a free [Ticketmaster API key](https://developer.ticketmaster.com/). Copy `.env.example` to `.env` and add it there.
+Listings need a free [Ticketmaster API key](https://developer.ticketmaster.com/). Saving them also needs a [Spotify app](https://developer.spotify.com/dashboard)'s client ID and secret, which takes a Premium account. Copy `.env.example` to `.env` and add them there.
 
 ### Local database
 
@@ -46,9 +48,10 @@ The tables are in `db/migrations/`. Anyone can read them. Only an account marked
 
 ## The nightly job
 
-`.github/workflows/save-gigs.yml` runs `npm run save` every night. It needs the repository secrets `DATABASE_URL`, which is the address for the `lineup_job` login, and `TICKETMASTER_API_KEY`.
+`.github/workflows/save-gigs.yml` runs `npm run save` every night. It needs the repository secrets `DATABASE_URL`, which is the address for the `lineup_job` login, `TICKETMASTER_API_KEY`, `SPOTIFY_CLIENT_ID` and `SPOTIFY_CLIENT_SECRET`.
 
 - A venue that can't be read keeps the gigs it had, and the job is marked as failed.
+- If Spotify stops answering, the gigs are still saved. The artists left over wait for the next night, and the job is marked as failed.
 - Only this job reads DICE. The database records each read before it starts, so running the job again won't read DICE twice in a day, even after a failure.
 
 ## Publishing

@@ -2,6 +2,7 @@ import { nightOf } from "../../src/lib/dates.ts";
 import type { Gig, GigArtist, GigStatus, LeftOut, Listings } from "../gig.ts";
 import { matchKey } from "../names.ts";
 import { TRIBUTE, whyNotAGig } from "../notGigs.ts";
+import { spotifyIdIn } from "../spotify.ts";
 import { actsInTitle } from "../title.ts";
 
 const EVENTS_URL = "https://app.ticketmaster.com/discovery/v2/events.json";
@@ -124,6 +125,7 @@ export function readEvents(events: TicketmasterEvent[]): Listings {
       status: statusOf(event),
       ticketUrl: event.url,
       artists: artistsOf(event),
+      spotifyTrackId: null,
     });
   }
   return mergeRepeats(gigs, leftOut);
@@ -181,18 +183,10 @@ function artistsOf(event: TicketmasterEvent): GigArtist[] {
   }
   return acts.map(({ name, externalLinks }) => ({
     name: name!.trim(),
-    spotifyId: spotifyArtistId(externalLinks?.spotify?.[0]?.url),
+    spotifyId: spotifyIdIn(externalLinks?.spotify?.[0]?.url, "artist"),
     youtubeUrl: externalLinks?.youtube?.[0]?.url ?? null,
     instagramUrl: externalLinks?.instagram?.[0]?.url ?? null,
   }));
-}
-
-/** Null for the links that go to an album, a playlist or somewhere else. */
-function spotifyArtistId(url: string | undefined): string | null {
-  const match = url?.match(
-    /^https?:\/\/open\.spotify\.com\/(?:intl-\w+\/)?artist\/(\w{22})\b/,
-  );
-  return match?.[1] ?? null;
 }
 
 function subTypeOf(item: {

@@ -1,11 +1,12 @@
 import type { Gig } from "./gig.ts";
 import { matchKey } from "./names.ts";
+import type { ArtistPage } from "./spotify.ts";
 import type { Venue } from "./venues.ts";
 
 /** Runs one statement and gives its rows, whichever Postgres client is used. */
 export type Query = (
   statement: string,
-  values?: string[],
+  values?: (string | null)[],
 ) => Promise<readonly unknown[]>;
 
 /** Matches the saved venues to the list, so one taken off it goes with its gigs. */
@@ -161,5 +162,45 @@ async function saveLineUps(
       join lineup.artists on artists.match_name = place."matchName"
       group by gigs.id, artists.id`,
     [source, JSON.stringify(places)],
+  );
+}
+
+export interface UncheckedArtist {
+  name: string;
+  match_name: string;
+}
+
+/** Artists with no Spotify page who haven't been looked up, soonest gig first. */
+export async function uncheckedArtists(
+  query: Query,
+  limit: number,
+): Promise<UncheckedArtist[]> {
+  const artists = await query(
+    `select artists.name, match_name
+      from lineup.artists
+      join lineup.gig_artists on artist_id = artists.id
+      join lineup.gigs on gigs.id = gig_id
+      where spotify_id is null and spotify_checked_at is null
+      group by artists.id
+      order by min(night), artists.id
+      limit $1::text::integer`,
+    [String(limit)],
+  );
+  return artists as UncheckedArtist[];
+}
+
+/** Saves an artist's page, or that none was found, so they're looked up once. */
+export async function saveArtistPage(
+  query: Query,
+  matchName: string,
+  page: ArtistPage | null,
+): Promise<void> {
+  await query(
+    `update lineup.artists set
+        spotify_id = $2,
+        spotify_is_guess = $3::text::boolean,
+        spotify_checked_at = now()
+      where match_name = $1`,
+    [matchName, page?.spotifyId ?? null, String(page?.isGuess ?? false)],
   );
 }

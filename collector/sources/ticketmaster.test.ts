@@ -87,6 +87,7 @@ describe("readEvents", () => {
             instagramUrl: null,
           },
         ],
+        spotifyTrackId: null,
       },
     ]);
   });

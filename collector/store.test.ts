@@ -2,7 +2,14 @@ import type { PGlite } from "@electric-sql/pglite";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createTestDatabase } from "../db/testDatabase.ts";
 import type { Gig, GigArtist } from "./gig.ts";
-import { claimDailyRead, type Query, saveGigs, saveVenues } from "./store.ts";
+import {
+  claimDailyRead,
+  type Query,
+  saveArtistPage,
+  saveGigs,
+  saveVenues,
+  uncheckedArtists,
+} from "./store.ts";
 import type { Venue } from "./venues.ts";
 
 const HALL: Venue = {
@@ -51,6 +58,7 @@ function gig(sourceId: string, changes: Partial<Gig> = {}): Gig {
     status: "scheduled",
     ticketUrl: "https://example.com/tickets",
     artists: [act("Pale Kites")],
+    spotifyTrackId: null,
     ...changes,
   };
 }
@@ -224,5 +232,49 @@ describe("claimDailyRead", () => {
       "update lineup.venues set last_asked_at = now() - interval '1 day'",
     );
     expect(await claimDailyRead(query, ATTIC.id)).toBe(true);
+  });
+});
+
+describe("uncheckedArtists", () => {
+  const namesToCheck = async (limit = 10) =>
+    (await uncheckedArtists(query, limit)).map(({ name }) => name);
+
+  it("gives artists without a page, soonest gig first", async () => {
+    const listed = act("Tin Lark", { spotifyId: SPOTIFY_ID });
+    await saveAtHall(
+      gig("a", { night: "2027-05-01", artists: [act("Pale Kites")] }),
+      gig("b", { night: "2027-04-01", artists: [act("Night Bus"), listed] }),
+      gig("c", { night: "2027-03-01", artists: [act("Pale Kites")] }),
+    );
+    expect(await namesToCheck()).toEqual(["Pale Kites", "Night Bus"]);
+    expect(await namesToCheck(1)).toEqual(["Pale Kites"]);
+  });
+
+  it("gives each artist once, whether or not a page was found", async () => {
+    await saveAtHall(
+      gig("a", { artists: [act("Pale Kites"), act("Night Bus")] }),
+    );
+    await saveArtistPage(query, "palekites", {
+      spotifyId: SPOTIFY_ID,
+      isGuess: true,
+    });
+    await saveArtistPage(query, "nightbus", null);
+    expect(await namesToCheck()).toEqual([]);
+    expect(
+      await query(
+        "select spotify_id, spotify_is_guess from lineup.artists order by id",
+      ),
+    ).toEqual(
+      expect.arrayContaining([
+        { spotify_id: SPOTIFY_ID, spotify_is_guess: true },
+        { spotify_id: null, spotify_is_guess: false },
+      ]),
+    );
+  });
+
+  it("leaves out artists with nothing coming up", async () => {
+    await saveAtHall(gig("a"));
+    await saveAtHall();
+    expect(await namesToCheck()).toEqual([]);
   });
 });
