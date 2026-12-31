@@ -1,0 +1,91 @@
+import { describe, expect, it } from "vitest";
+import {
+  changeText,
+  gigsByVenue,
+  priceText,
+  type Gig,
+  type Venue,
+} from "./gigs.ts";
+
+function gig(changes: Partial<Gig> = {}): Gig {
+  return {
+    id: 1,
+    venueId: "foundry",
+    night: "2027-03-01",
+    startsAt: null,
+    title: "Mara Quill",
+    genre: null,
+    priceFrom: null,
+    priceTo: null,
+    status: "scheduled",
+    movedFrom: null,
+    ticketUrl: "https://example.com/tickets/1",
+    artists: [{ id: 1, name: "Mara Quill" }],
+    ...changes,
+  };
+}
+
+function venue(id: string, name: string): Venue {
+  return { id, name, listingsUrl: `https://example.com/${id}` };
+}
+
+describe("gigsByVenue", () => {
+  it("keeps gigs on the first and last nights and none outside them", () => {
+    const nights = ["2027-02-28", "2027-03-01", "2027-03-07", "2027-03-08"];
+    const [row] = gigsByVenue(
+      [venue("foundry", "The Foundry")],
+      nights.map((night, id) => gig({ id, night })),
+      "2027-03-01",
+      "2027-03-07",
+    );
+    expect(row.gigs.map(({ id }) => id)).toEqual([1, 2]);
+  });
+
+  it("orders venues by name, ignoring a The, and keeps empty ones", () => {
+    const rows = gigsByVenue(
+      [
+        venue("tramshed", "Tramshed Arena"),
+        venue("foundry", "The Foundry"),
+        venue("corn-hall", "Peckham Corn Hall"),
+      ],
+      [gig()],
+      "2027-03-01",
+      "2027-03-07",
+    );
+    expect(rows.map((row) => [row.venue.id, row.gigs.length])).toEqual([
+      ["foundry", 1],
+      ["corn-hall", 0],
+      ["tramshed", 0],
+    ]);
+  });
+});
+
+describe("priceText", () => {
+  it.each([
+    [null, null, null],
+    [0, 0, "Free"],
+    [1100, 1100, "£11"],
+    [850, 1275, "£8.50 to £12.75"],
+    [0, 1000, "Free to £10"],
+  ])("writes %j to %j as %j", (priceFrom, priceTo, text) => {
+    expect(priceText(gig({ priceFrom, priceTo }))).toBe(text);
+  });
+});
+
+describe("changeText", () => {
+  it("says nothing about a gig that hasn't changed", () => {
+    expect(changeText(gig())).toBeNull();
+  });
+
+  it("gives the old date of a gig that moved", () => {
+    const moved = { movedFrom: "2027-02-26" };
+    expect(changeText(gig(moved))).toBe("Moved from Fri 26 Feb");
+    expect(changeText(gig({ ...moved, status: "cancelled" }))).toBe(
+      "Cancelled",
+    );
+  });
+
+  it("says a gig was rescheduled when the old date isn't known", () => {
+    expect(changeText(gig({ status: "rescheduled" }))).toBe("Rescheduled");
+  });
+});

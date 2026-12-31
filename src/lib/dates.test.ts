@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { addDays, londonTime, nightOf } from "./dates.ts";
+import {
+  addDays,
+  londonTime,
+  mondayOf,
+  nightOf,
+  shortDate,
+  tonight,
+  weekText,
+} from "./dates.ts";
 
 describe("addDays", () => {
   it("crosses months and years", () => {
@@ -30,5 +38,34 @@ describe("londonTime", () => {
       day: "2027-07-10",
       time: "00:30",
     });
+  });
+});
+
+describe("mondayOf", () => {
+  it("starts the week on Monday", () => {
+    expect(mondayOf("2027-03-01")).toBe("2027-03-01");
+    expect(mondayOf("2027-03-07")).toBe("2027-03-01");
+    expect(mondayOf("2027-01-02")).toBe("2026-12-28");
+  });
+});
+
+describe("tonight", () => {
+  it("moves on at 6am in London, not midnight", () => {
+    expect(tonight(new Date("2027-07-05T04:30:00Z"))).toBe("2027-07-04");
+    expect(tonight(new Date("2027-07-05T05:00:00Z"))).toBe("2027-07-05");
+  });
+});
+
+describe("shortDate", () => {
+  it("names the weekday", () => {
+    expect(shortDate("2027-03-05")).toBe("Fri 5 Mar");
+  });
+});
+
+describe("weekText", () => {
+  it("only repeats the month and year when they change", () => {
+    expect(weekText("2027-03-01")).toBe("1 to 7 March 2027");
+    expect(weekText("2027-03-29")).toBe("29 March to 4 April 2027");
+    expect(weekText("2026-12-28")).toBe("28 December 2026 to 3 January 2027");
   });
 });

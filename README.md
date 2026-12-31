@@ -2,9 +2,9 @@
 
 What's on at the London venues I care about, in one calendar, so I can listen to who's playing and find artists I haven't heard of.
 
-The site is at [alexslater1.github.io/lineup](https://alexslater1.github.io/lineup/). So far it only plays a few well-known artists, using Spotify's own player. Full songs need a Spotify login in the browser, otherwise it plays short clips.
+The site is at [alexslater1.github.io/lineup](https://alexslater1.github.io/lineup/). It shows a week at a time, with a row for each venue and a column for each night, and goes as far ahead as the listings do. A night runs until 6am, so a gig that starts at 00:30 is under the evening before. Venues with nothing found that week are listed below, with links to their own pages.
 
-A job on GitHub saves the listings to a database every night, ready for the site to show. They come from Ticketmaster's [Discovery API](https://developer.ticketmaster.com/products-and-docs/apis/discovery-api/v2/) for 38 venues, and from [DICE](https://dice.fm/) for six more. DICE gave permission for this project to read those six once a day, so please ask them before doing the same. The job leaves out tribute acts, club nights, DJ sets, comedy and repeats. If it's unclear, the gig is kept. The venues are in `collector/venues.ts`.
+A job on GitHub saves the listings to a database every night, and the site reads them from there. They come from Ticketmaster's [Discovery API](https://developer.ticketmaster.com/products-and-docs/apis/discovery-api/v2/) for 38 venues, and from [DICE](https://dice.fm/) for six more. DICE gave permission for this project to read those six once a day, so please ask them before doing the same. The job leaves out tribute acts, club nights, DJ sets, comedy and repeats. If it's unclear, the gig is kept. The venues are in `collector/venues.ts`.
 
 The job also finds each artist's [Spotify](https://open.spotify.com/) page. It uses the link or track in the listing if there is one. Otherwise it searches once for the name, and uses the result only if exactly one artist in it has that name. Those are saved as guesses. It looks up 300 artists a night, those playing soonest first.
 
@@ -17,6 +17,8 @@ npm install    # once
 npm run dev    # then open http://localhost:5173
 ```
 
+The site also needs a database to read from. Set up the local one below, then copy `.env.example` to `.env` and fill in the two `VITE_` lines. `npx supabase status` shows the address (the API URL) and the publishable key.
+
 | Command | What it does |
 |---|---|
 | `npm test` | Runs the tests with Vitest |
@@ -27,11 +29,11 @@ npm run dev    # then open http://localhost:5173
 | `npm run typecheck` | Checks the TypeScript types |
 | `npm run build` | Checks types and builds the site into `dist/` |
 
-Listings need a free [Ticketmaster API key](https://developer.ticketmaster.com/). Saving them also needs a [Spotify app](https://developer.spotify.com/dashboard)'s client ID and secret, which takes a Premium account. Copy `.env.example` to `.env` and add them there.
+Listings need a free [Ticketmaster API key](https://developer.ticketmaster.com/). Saving them also needs a [Spotify app](https://developer.spotify.com/dashboard)'s client ID and secret, which takes a Premium account. They go in `.env` too.
 
 ### Local database
 
-Gigs, artists and marks are kept in a Postgres database on [Supabase](https://supabase.com/). The site doesn't use it yet. You can run a copy with made-up gigs. It needs [Docker](https://docs.docker.com/get-started/get-docker/).
+Gigs, artists and marks are kept in a Postgres database on [Supabase](https://supabase.com/). You can run a copy with made-up gigs. It needs [Docker](https://docs.docker.com/get-started/get-docker/).
 
 ```
 npx supabase start    # the first time downloads a few images

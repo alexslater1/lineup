@@ -26,3 +26,46 @@ export function londonTime(moment: Date): { day: string; time: string } {
   const [day, time] = LONDON_CLOCK.format(moment).split(" ");
   return { day, time };
 }
+
+/** The Monday of the week `day` is in. */
+export function mondayOf(day: string): string {
+  const weekday = new Date(`${day}T00:00Z`).getUTCDay(); // Sunday is 0
+  return addDays(day, -((weekday + 6) % 7));
+}
+
+/** Tonight in London. Until 6am, that's still the evening before. */
+export function tonight(now = new Date()): string {
+  const { day, time } = londonTime(now);
+  return nightOf(day, time);
+}
+
+const WEEKDAY = new Intl.DateTimeFormat("en-GB", {
+  weekday: "short",
+  timeZone: "UTC",
+});
+const DAY_AND_MONTH = new Intl.DateTimeFormat("en-GB", {
+  day: "numeric",
+  month: "short",
+  timeZone: "UTC",
+});
+const LONG_DATE = new Intl.DateTimeFormat("en-GB", {
+  dateStyle: "long",
+  timeZone: "UTC",
+});
+
+/** Writes 2027-03-05 as Fri 5 Mar. */
+export function shortDate(day: string): string {
+  const date = new Date(day);
+  return `${WEEKDAY.format(date)} ${DAY_AND_MONTH.format(date)}`;
+}
+
+/** Writes the week from 2027-03-01 as 1 to 7 March 2027. */
+export function weekText(monday: string): string {
+  const first = LONG_DATE.format(new Date(monday)).split(" ");
+  const last = LONG_DATE.format(new Date(addDays(monday, 6))).split(" ");
+  // The first date leaves out the month and year it shares with the last
+  while (first.length > 1 && first.at(-1) === last[first.length - 1]) {
+    first.pop();
+  }
+  return `${first.join(" ")} to ${last.join(" ")}`;
+}

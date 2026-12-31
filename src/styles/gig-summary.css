@@ -1,0 +1,34 @@
+.gig-summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  color: var(--ink-2);
+}
+
+.gig-summary + .gig-summary {
+  margin-top: 12px;
+}
+
+.gig-summary > * {
+  max-width: 100%;
+}
+
+.gig-summary strong {
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.gig-summary.cancelled strong {
+  text-decoration: line-through;
+}
+
+.gig-summary .change {
+  padding: 0 6px;
+  border-radius: 4px;
+  background: var(--wash);
+  color: var(--accent-text);
+}
+
+.gig-summary a {
+  color: var(--accent-text);
+}

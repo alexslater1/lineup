@@ -1,0 +1,59 @@
+.week-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  margin-bottom: 20px;
+}
+
+.week-head h1 {
+  margin: 0;
+}
+
+.week-head nav {
+  display: flex;
+  gap: 8px;
+}
+
+.week-head nav a {
+  padding: 8px 14px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.week-head nav a:not([href]) {
+  opacity: 0.5;
+}
+
+.quiet-venues {
+  margin-top: 32px;
+  color: var(--ink-2);
+}
+
+.quiet-venues h2 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.quiet-venues p {
+  margin: 0 0 8px;
+}
+
+.quiet-venues ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.quiet-venues a {
+  color: var(--accent-text);
+}

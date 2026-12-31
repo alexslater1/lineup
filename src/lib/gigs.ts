@@ -1,0 +1,67 @@
+import { shortDate } from "./dates.ts";
+
+export interface Venue {
+  id: string;
+  name: string;
+  listingsUrl: string;
+}
+
+export interface Gig {
+  id: number;
+  venueId: string;
+  night: string; // "YYYY-MM-DD"
+  startsAt: string | null; // null when only the date is known
+  title: string;
+  genre: string | null;
+  priceFrom: number | null; // pence, with fees
+  priceTo: number | null;
+  status: "scheduled" | "rescheduled" | "postponed" | "cancelled";
+  movedFrom: string | null;
+  ticketUrl: string;
+  artists: { id: number; name: string }[]; // headliner first
+}
+
+export interface VenueWeek {
+  venue: Venue;
+  gigs: Gig[];
+}
+
+/** Each venue's gigs from `first` to `last`, with the venues in name order. */
+export function gigsByVenue(
+  venues: Venue[],
+  gigs: Gig[],
+  first: string,
+  last: string,
+): VenueWeek[] {
+  const shown = gigs.filter(({ night }) => night >= first && night <= last);
+  return venues
+    .toSorted((a, b) => sortName(a).localeCompare(sortName(b), "en"))
+    .map((venue) => ({
+      venue,
+      gigs: shown.filter(({ venueId }) => venueId === venue.id),
+    }));
+}
+
+function sortName({ name }: Venue): string {
+  return name.replace(/^The /, "");
+}
+
+/** What a ticket costs, or null if the listing doesn't say. */
+export function priceText({ priceFrom, priceTo }: Gig): string | null {
+  if (priceFrom === null) return null;
+  if (priceTo === null || priceTo === priceFrom) return pounds(priceFrom);
+  return `${pounds(priceFrom)} to ${pounds(priceTo)}`;
+}
+
+function pounds(pence: number): string {
+  if (pence === 0) return "Free";
+  return `£${(pence / 100).toFixed(pence % 100 === 0 ? 0 : 2)}`;
+}
+
+/** How a gig has changed since it was first listed, or null if it hasn't. */
+export function changeText({ status, movedFrom }: Gig): string | null {
+  if (status === "cancelled") return "Cancelled";
+  if (status === "postponed") return "Postponed";
+  if (movedFrom) return `Moved from ${shortDate(movedFrom)}`;
+  return status === "rescheduled" ? "Rescheduled" : null;
+}
