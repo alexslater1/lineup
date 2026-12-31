@@ -4,7 +4,7 @@ import { PastGigForm } from "../components/PastGigForm.tsx";
 import { SidePanel } from "../components/SidePanel.tsx";
 import { useDiary } from "../data/useDiary.ts";
 import { shortDate } from "../lib/dates.ts";
-import { billing, groupByYear, type DiaryGig } from "../lib/diary.ts";
+import { billing, countOf, groupByYear, type DiaryGig } from "../lib/diary.ts";
 import { pastGigHash } from "../lib/route.ts";
 import "../styles/diary.css";
 
@@ -46,7 +46,7 @@ export function Diary({ gigId, adding, editable }: DiaryProps) {
       <section key={year}>
         <h2>
           {year}
-          <span>{gigs.length === 1 ? "1 gig" : `${gigs.length} gigs`}</span>
+          <span>{countOf(gigs.length, "gig")}</span>
         </h2>
         <ol>
           {gigs.map((gig) => (
@@ -61,11 +61,10 @@ export function Diary({ gigId, adding, editable }: DiaryProps) {
     <>
       <div className="diary">
         <h1>Diary</h1>
-        {gigs && editable && (
-          <p className="add">
-            <a href="#/diary/add">Add a past gig</a>
-          </p>
-        )}
+        <p className="links">
+          <a href="#/stats">Stats</a>
+          {gigs && editable && <a href="#/diary/add">Add a past gig</a>}
+        </p>
         {list()}
         {gigs && editable && <ExportButton />}
       </div>

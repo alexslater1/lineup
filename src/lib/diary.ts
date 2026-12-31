@@ -93,6 +93,11 @@ export function venueSuggestions(names: string[]): string[] {
   return [...byKey.values()].sort((a, b) => a.localeCompare(b, "en-GB"));
 }
 
+/** Writes a count with its noun, as in "1 gig" or "3 gigs". */
+export function countOf(count: number, noun: string): string {
+  return `${count} ${noun}${count === 1 ? "" : "s"}`;
+}
+
 /** Gigs in date order, split by the year they were in. */
 export function groupByYear(gigs: DiaryGig[]): DiaryYear[] {
   const years: DiaryYear[] = [];

@@ -167,6 +167,9 @@ select * from (values
   ('d04', date '2025-10-11', 'The Nine Bells', 'London', null, 6, null, array['Pale Kestrel']),
   ('d05', date '2025-10-11', 'The Foundry', 'London', null, 10, 'https://example.com/setlists/d05', array['Gutter Saints', 'Hollow Pines', 'Velvet Ditch']),
   ('d06', date '2025-02-01', 'St Aldhelm''s Church and Community Hall', 'London', null, 7, null, array['Benedict Farrow and the Northern Lights Ensemble', 'Ines Calder']),
+  -- a venue spelled another way, with no city
+  ('d08', date '2025-01-17', 'Foundry', null, null, null, null, array['Nettle', 'The Tin Harbour']),
+  ('d09', date '2023-11-04', 'The Boiler Room', 'London', null, 8, null, array['Nettle']),
   -- no city, rating or link
   ('d07', date '2023-05-19', 'The Old Granary', null, null, null, null, array['The Tin Harbour', 'Mara Quill'])
 ) as gig (id, night, venue, city, title, rating, setlist_url, acts);

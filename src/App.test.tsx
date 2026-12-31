@@ -47,6 +47,13 @@ describe("App", () => {
     }
   });
 
+  it("shows the stats to anyone, linked from the diary", () => {
+    for (const owner of [true, false]) {
+      expect(html(owner, "#/diary")).toContain('href="#/stats"');
+      expect(html(owner, "#/stats")).toContain("<h1>Stats</h1>");
+    }
+  });
+
   it("asks for a password on the login screen", () => {
     expect(html(false, "#/login")).toContain('type="password"');
     expect(html(true, "#/login")).not.toContain('type="password"');

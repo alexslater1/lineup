@@ -1,0 +1,95 @@
+import { LoadError } from "../components/LoadError.tsx";
+import { useDiary } from "../data/useDiary.ts";
+import { countOf, type DiaryGig } from "../lib/diary.ts";
+import {
+  artistTallies,
+  topTallies,
+  venueTallies,
+  type Tally,
+} from "../lib/stats.ts";
+import "../styles/stats.css";
+
+/** What the diary adds up to, the same for the owner as for anyone else. */
+export function Stats() {
+  const { gigs, failed, retry } = useDiary(false); // notes aren't needed here
+
+  function content() {
+    if (failed) {
+      return <LoadError message="Couldn't load the diary." onRetry={retry} />;
+    }
+    if (!gigs) return <p className="lede">Loading…</p>;
+    if (gigs.length === 0) {
+      return <p className="lede">No past gigs have been added yet.</p>;
+    }
+    return <Counts gigs={gigs} />;
+  }
+
+  return (
+    <div className="stats">
+      <h1>Stats</h1>
+      {content()}
+    </div>
+  );
+}
+
+function Counts({ gigs }: { gigs: DiaryGig[] }) {
+  const artists = artistTallies(gigs);
+  const venues = venueTallies(gigs);
+  const seenAgain = artists.filter(({ gigs }) => gigs > 1);
+  return (
+    <>
+      <p className="lede">
+        {countOf(gigs.length, "gig")}, {countOf(artists.length, "artist")} and{" "}
+        {countOf(venues.length, "venue")}, from the <a href="#/diary">diary</a>.
+      </p>
+      <div className="lists">
+        <section>
+          <h2>Most-seen artists</h2>
+          {seenAgain.length > 0 ? (
+            <TopList
+              tallies={seenAgain}
+              moreText={(more) =>
+                `And ${countOf(more, "more artist")} seen more than once.`
+              }
+            />
+          ) : (
+            <p>Nobody has been seen more than once yet.</p>
+          )}
+        </section>
+        <section>
+          <h2>Most-visited venues</h2>
+          <TopList
+            tallies={venues}
+            moreText={(more) => `And ${countOf(more, "more venue")}.`}
+          />
+        </section>
+      </div>
+    </>
+  );
+}
+
+interface TopListProps {
+  tallies: Tally[];
+  /** Says how many are left out, when any are. */
+  moreText: (more: number) => string;
+}
+
+function TopList({ tallies, moreText }: TopListProps) {
+  const { top, more } = topTallies(tallies);
+  return (
+    <>
+      <ol>
+        {top.map(({ name, city, gigs }, i) => (
+          <li key={i}>
+            <span className="name">
+              {name}
+              {city && <span className="city">, {city}</span>}
+            </span>
+            <span className="count">{countOf(gigs, "gig")}</span>
+          </li>
+        ))}
+      </ol>
+      {more > 0 && <p>{moreText(more)}</p>}
+    </>
+  );
+}

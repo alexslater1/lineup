@@ -1,0 +1,54 @@
+.stats .lede a {
+  color: var(--accent-text);
+}
+
+.stats .lists {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: 32px 48px;
+}
+
+.stats h2 {
+  margin: 0;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 18px;
+  font-weight: 650;
+}
+
+.stats ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stats li {
+  display: flex;
+  gap: 16px;
+  justify-content: space-between;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.stats .name {
+  min-width: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.stats .city {
+  color: var(--ink-2);
+  font-weight: 400;
+}
+
+.stats .count {
+  flex: none;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.stats section p {
+  margin: 0;
+  padding: 8px 0;
+  color: var(--ink-2);
+}

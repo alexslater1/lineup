@@ -50,6 +50,12 @@ The same form takes a rating out of 10 and a note, and I can leave out either. A
 
 A gig never goes in by itself. Once one I marked as going has passed, I say "I went" or "I didn't go" in the list of past gigs. Only its night, venue and artists are copied to the diary, and either answer takes the mark off, so the nightly job removes the listing. One I added by hand stays in the database, but no longer shows.
 
+## Stats
+
+The Stats link at the top of the diary shows how many gigs, artists and venues are in it, the artists I've seen most and the venues I've been to most. Support acts and festival sets count. It's worked out in the browser from the diary, so a correction there shows here too. Anyone can see it.
+
+A venue spelled two ways counts once, but one that has changed its name counts as two.
+
 ## Export
 
 When I'm logged in, "Export everything I've entered", below the diary, downloads one dated JSON file. It has my artist marks, including crosses that have run out, gig marks, chosen Spotify pages, gigs added by hand, and the diary with its ratings and notes. It's read fresh from the database, with names and dates as well as IDs. A marked gig has only its night, venue and artists.

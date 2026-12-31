@@ -13,6 +13,7 @@ import {
 import { Calendar } from "./pages/Calendar.tsx";
 import { Diary } from "./pages/Diary.tsx";
 import { Login } from "./pages/Login.tsx";
+import { Stats } from "./pages/Stats.tsx";
 
 export default function App() {
   const hash = useHash();
@@ -32,6 +33,8 @@ export default function App() {
           <p className="lede">Loading…</p>
         ) : onLogin && !owner ? (
           <Login reason="Only the owner of this site can mark artists and gigs." />
+        ) : hash === "#/stats" ? (
+          <Stats />
         ) : isDiary(hash) ? (
           <Diary
             // Loads again after logging in or out, as only the owner has notes

@@ -1,0 +1,128 @@
+import { describe, expect, it } from "vitest";
+import type { DiaryGig } from "./diary.ts";
+import {
+  artistTallies,
+  topTallies,
+  venueTallies,
+  type Tally,
+} from "./stats.ts";
+
+const MARA = { id: 1, name: "Mara Quill" };
+const NETTLE = { id: 2, name: "Nettle" };
+const PINES = { id: 3, name: "Hollow Pines" };
+
+function gig(change: Partial<DiaryGig>): DiaryGig {
+  return {
+    id: 1,
+    sourceId: "made-up:1",
+    night: "2025-06-14",
+    venue: "The Old Granary",
+    city: "Leeds",
+    title: null,
+    rating: null,
+    setlistUrl: null,
+    artists: [MARA],
+    ...change,
+  };
+}
+
+describe("artistTallies", () => {
+  it("counts headliners, support slots and festivals alike", () => {
+    const gigs = [
+      gig({ title: "Saltmarsh Weekender", artists: [PINES, MARA, NETTLE] }),
+      gig({ artists: [MARA, NETTLE] }),
+      gig({ artists: [NETTLE] }),
+    ];
+    expect(artistTallies(gigs)).toEqual([
+      { name: "Nettle", city: null, gigs: 3 },
+      { name: "Mara Quill", city: null, gigs: 2 },
+      { name: "Hollow Pines", city: null, gigs: 1 },
+    ]);
+  });
+
+  it("puts artists seen equally often in alphabetical order", () => {
+    const names = artistTallies([gig({ artists: [NETTLE, PINES, MARA] })]).map(
+      ({ name }) => name,
+    );
+    expect(names).toEqual(["Hollow Pines", "Mara Quill", "Nettle"]);
+  });
+});
+
+describe("venueTallies", () => {
+  it("counts a gig once, however many artists played", () => {
+    expect(venueTallies([gig({ artists: [MARA, NETTLE, PINES] })])).toEqual([
+      { name: "The Old Granary", city: "Leeds", gigs: 1 },
+    ]);
+  });
+
+  it("counts two gigs on one date", () => {
+    expect(venueTallies([gig({ id: 2 }), gig({ id: 1 })])[0].gigs).toBe(2);
+  });
+
+  it("shows the latest spelling of a venue spelled two ways", () => {
+    const gigs = [
+      gig({ venue: "Old Granary", city: "leeds" }),
+      gig({ venue: "The Old Granary", city: "Leeds" }),
+    ];
+    expect(venueTallies(gigs)).toEqual([
+      { name: "Old Granary", city: "leeds", gigs: 2 },
+    ]);
+  });
+
+  it("keeps venues with one name in different cities apart", () => {
+    const gigs = [gig({ city: "York" }), gig({}), gig({})];
+    expect(venueTallies(gigs)).toEqual([
+      { name: "The Old Granary", city: "Leeds", gigs: 2 },
+      { name: "The Old Granary", city: "York", gigs: 1 },
+    ]);
+  });
+
+  it("adds a gig with no city to the only venue of that name", () => {
+    expect(venueTallies([gig({ city: null }), gig({})])).toEqual([
+      { name: "The Old Granary", city: "Leeds", gigs: 2 },
+    ]);
+  });
+
+  it("doesn't guess the city when there are several", () => {
+    const gigs = [gig({ city: null }), gig({ city: "York" }), gig({})];
+    expect(venueTallies(gigs)).toHaveLength(3);
+  });
+
+  it("counts a venue that never has a city", () => {
+    expect(venueTallies([gig({ city: null }), gig({ city: null })])).toEqual([
+      { name: "The Old Granary", city: null, gigs: 2 },
+    ]);
+  });
+});
+
+describe("topTallies", () => {
+  /** One tally for each count given. */
+  const tallies = (...counts: number[]): Tally[] =>
+    counts.map((gigs, i) => ({ name: `Artist ${i}`, city: null, gigs }));
+  const nine = [9, 9, 8, 8, 7, 7, 6, 6, 5];
+
+  it("stops at ten and says how many are left", () => {
+    const { top, more } = topTallies(tallies(...nine, 4, 3, 3, 2));
+    expect(top).toHaveLength(10);
+    expect(more).toBe(3);
+  });
+
+  it("includes a few that tie with the tenth", () => {
+    const { top, more } = topTallies(tallies(...nine, 4, 4, 4, 2));
+    expect(top).toHaveLength(12);
+    expect(more).toBe(1);
+  });
+
+  it("stops at ten when many tie with the tenth", () => {
+    const { top, more } = topTallies(
+      tallies(...nine, ...Array<number>(20).fill(2)),
+    );
+    expect(top).toHaveLength(10);
+    expect(more).toBe(19);
+  });
+
+  it("shows a short list whole, and copes with an empty one", () => {
+    expect(topTallies(tallies(2, 1))).toMatchObject({ more: 0 });
+    expect(topTallies([])).toEqual({ top: [], more: 0 });
+  });
+});
