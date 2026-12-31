@@ -10,6 +10,7 @@ const VENUE: Venue = {
   listingsUrl: "https://example.com/foundry",
   lastReadAt: "2027-03-01T03:17:00Z",
   listed: true,
+  collected: true,
 };
 
 const GIG: Gig = {

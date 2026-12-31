@@ -8,7 +8,7 @@ export async function loadVenues(): Promise<Venue[]> {
   const { data } = await supabase
     .from("venues")
     .select(
-      "id, name, listingsUrl:listings_url, listed, lastReadAt:last_read_at",
+      "id, name, listingsUrl:listings_url, listed, collected, lastReadAt:last_read_at",
     )
     .overrideTypes<Venue[], { merge: false }>()
     .throwOnError();

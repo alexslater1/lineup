@@ -11,6 +11,7 @@ export interface Venue {
   name: string;
   listingsUrl: string;
   listed: boolean; // false once it's only kept for a marked gig
+  collected: boolean; // false if it's only a link, with gigs added by hand
   lastReadAt: string | null; // null until its gigs are first collected
 }
 
@@ -87,11 +88,15 @@ function sortName({ name }: Venue): string {
 
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 
-/** When a venue's gigs were last collected, if that's over a week ago. */
+/**
+ * When a venue's gigs were last collected, if that's over a week ago. Nothing
+ * for one that's only a link, as its gigs never are.
+ */
 export function staleText(
-  { lastReadAt }: Venue,
+  { collected, lastReadAt }: Venue,
   now = new Date(),
 ): string | null {
+  if (!collected) return null;
   if (!lastReadAt) return "Not updated yet";
   const lastRead = new Date(lastReadAt);
   if (now.getTime() - lastRead.getTime() <= WEEK_MS) return null;

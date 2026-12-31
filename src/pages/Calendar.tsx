@@ -20,7 +20,7 @@ import {
   weekText,
 } from "../lib/dates.ts";
 import { BY_HAND, type GigEntry } from "../lib/gigEntry.ts";
-import { gigsByVenue, type ChosenPage } from "../lib/gigs.ts";
+import { gigsByVenue, type ChosenPage, type VenueWeek } from "../lib/gigs.ts";
 import {
   currentMarks,
   hasStatus,
@@ -321,6 +321,8 @@ function Week({
     }))
     .filter(({ gigs }) => gigs.length > 0);
   const quiet = rows.filter(({ gigs }) => gigs.length === 0);
+  const collected = quiet.filter(({ venue }) => venue.collected);
+  const linked = quiet.filter(({ venue }) => !venue.collected);
   const nights = weekNights(monday).filter(
     (night) =>
       !status || shown.some(({ gigs }) => gigs.some((g) => g.night === night)),
@@ -357,19 +359,43 @@ function Week({
             : "No gigs are listed for this week."}
         </p>
       )}
-      {!status && quiet.length > 0 && (
-        <section className="quiet-venues">
-          <h2>Nothing found this week</h2>
-          <p>Some venues have gigs that aren't collected here yet.</p>
-          <ul>
-            {quiet.map(({ venue }) => (
-              <li key={venue.id}>
-                <VenueLink venue={venue} />
-              </li>
-            ))}
-          </ul>
-        </section>
+      {!status && collected.length > 0 && (
+        <VenueLinks
+          title="Nothing found this week"
+          note="Some of these may have gigs that weren't found."
+          venues={collected}
+        />
+      )}
+      {!status && linked.length > 0 && (
+        <VenueLinks
+          title="Not collected here"
+          note="See what's on at their own pages."
+          venues={linked}
+        />
       )}
     </>
+  );
+}
+
+interface VenueLinksProps {
+  title: string;
+  note: string;
+  venues: VenueWeek[];
+}
+
+/** Venues with nothing to show in the week, as links to their own pages. */
+function VenueLinks({ title, note, venues }: VenueLinksProps) {
+  return (
+    <section className="quiet-venues">
+      <h2>{title}</h2>
+      <p>{note}</p>
+      <ul>
+        {venues.map(({ venue }) => (
+          <li key={venue.id}>
+            <VenueLink venue={venue} />
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }

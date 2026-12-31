@@ -36,6 +36,7 @@ function venue(id: string, name: string): Venue {
     name,
     listingsUrl: `https://example.com/${id}`,
     listed: true,
+    collected: true,
     lastReadAt: "2027-03-01T03:17:00Z",
   };
 }
@@ -97,6 +98,11 @@ describe("staleText", () => {
 
   it("says when a venue has never been read", () => {
     expect(staleText({ ...foundry, lastReadAt: null })).toBe("Not updated yet");
+  });
+
+  it("says nothing about a venue that's only a link", () => {
+    const link = { ...foundry, collected: false, lastReadAt: null };
+    expect(staleText(link)).toBeNull();
   });
 });
 

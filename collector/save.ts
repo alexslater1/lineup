@@ -14,7 +14,7 @@ import {
   saveVenues,
   uncheckedArtists,
 } from "./store.ts";
-import { type Venue, VENUES } from "./venues.ts";
+import { LINKED_VENUES, type Venue, VENUES } from "./venues.ts";
 
 // Spotify's limit isn't known. Any artists left over wait for the next run
 const LOOKUPS_PER_RUN = 300;
@@ -30,7 +30,9 @@ const venuesRead: string[] = [];
 const trackIds = new Map<string, string>(); // by the artist's match name
 
 try {
-  await sql.begin((transaction) => saveVenues(queryWith(transaction), VENUES));
+  await sql.begin((transaction) =>
+    saveVenues(queryWith(transaction), VENUES, LINKED_VENUES),
+  );
   for (const venue of VENUES) {
     try {
       console.log(`${venue.name}: ${await updateVenue(venue)}`);

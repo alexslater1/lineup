@@ -9,7 +9,8 @@ import { onTheList } from "./sources/theList.ts";
 import { readTheSocial } from "./sources/theSocial.ts";
 import * as pages from "./sources/venuePages.ts";
 
-interface VenueDetails {
+/** What a venue needs to be on the site, whether or not it can be read. */
+export interface VenueDetails {
   id: string;
   name: string;
   listingsUrl: string;
@@ -549,5 +550,39 @@ export const VENUES: Venue[] = [
     name: "The Windmill",
     listingsUrl: "https://www.windmillbrixton.co.uk/",
     readSite: () => pages.readVenuePage(pages.WINDMILL),
+  },
+];
+
+/**
+ * Venues that can't be read, or have too little on for a reader to be worth it.
+ * They're links on the site, and can have gigs added by hand.
+ */
+export const LINKED_VENUES: VenueDetails[] = [
+  {
+    id: "apple-music-hall",
+    name: "Apple Music Hall",
+    listingsUrl: "https://www.applemusichall.com/tickets",
+  },
+  // Its terms only allow its text to be used personally
+  {
+    id: "elephants-head",
+    name: "The Elephant's Head",
+    listingsUrl: "https://www.elephantsheadcamden.com/whats-on",
+  },
+  {
+    id: "radial",
+    name: "Radial",
+    listingsUrl: "https://www.radial.london/whats-on",
+  },
+  // Both share one page, and its terms only allow personal use
+  {
+    id: "signature-brew-blackhorse-road",
+    name: "Signature Brew Blackhorse Road",
+    listingsUrl: "https://events.signaturebrew.co.uk/",
+  },
+  {
+    id: "signature-brew-haggerston",
+    name: "Signature Brew Haggerston",
+    listingsUrl: "https://events.signaturebrew.co.uk/",
   },
 ];

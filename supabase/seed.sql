@@ -4,22 +4,28 @@
 do $$
 begin
 
-insert into lineup.venues (id, name, listings_url, last_read_at)
+insert into lineup.venues (id, name, listings_url, collected, last_read_at)
 select
-  id, name, 'https://example.com/' || id,
+  id, name, 'https://example.com/' || id, id <> 'paper-mill',
   -- one that hasn't been read for over a week
-  case id when 'lantern-rooms' then now() - interval '8 days' else now() end
+  case id
+    when 'lantern-rooms' then now() - interval '8 days'
+    when 'paper-mill' then null
+    else now()
+  end
 from (values
   ('boiler-room', 'The Boiler Room'),
   ('corn-hall', 'Peckham Corn Hall'),
   ('foundry', 'The Foundry'),
   ('lantern-rooms', 'The Lantern Rooms'),
   ('nine-bells', 'The Nine Bells'),
+  ('paper-mill', 'The Paper Mill'), -- only a link, as nothing reads it
   ('railway-arch', 'Railway Arch 61'),
   ('st-aldhelms', 'St Aldhelm''s Church and Community Hall'),
   ('tramshed', 'Tramshed Arena')
 ) as venue (id, name)
 on conflict (id) do update set
+  collected = excluded.collected,
   last_read_at = excluded.last_read_at,
   listed = true;
 

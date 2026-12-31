@@ -3,7 +3,7 @@ import { BY_HAND } from "../src/lib/gigEntry.ts";
 import { matchKey } from "../src/lib/names.ts";
 import { pairGigs } from "./sameGig.ts";
 import type { ArtistPage } from "./spotify.ts";
-import type { Venue } from "./venues.ts";
+import type { Venue, VenueDetails } from "./venues.ts";
 
 /** Runs one statement and gives its rows, whichever Postgres client is used. */
 export type Query = (
@@ -12,16 +12,26 @@ export type Query = (
 ) => Promise<readonly unknown[]>;
 
 /**
- * Matches the saved venues to the list. One taken off it goes, with its gigs,
- * unless one of those is marked or was added by hand. Needs to run in a
- * transaction.
+ * Matches the saved venues to the lists of those to read and those only linked
+ * to. One taken off both goes, with its gigs, unless one of those is marked or
+ * was added by hand. One that's now only linked to loses its gigs the same way,
+ * as nothing would update them. Needs to run in a transaction.
  */
-export async function saveVenues(query: Query, venues: Venue[]): Promise<void> {
-  const ids = JSON.stringify(venues.map(({ id }) => id));
+export async function saveVenues(
+  query: Query,
+  venues: Venue[],
+  linked: VenueDetails[] = [],
+): Promise<void> {
+  const readIds = JSON.stringify(venues.map(({ id }) => id));
+  const listed = [
+    ...venues.map((venue) => ({ ...venue, collected: true })),
+    ...linked.map((venue) => ({ ...venue, collected: false })),
+  ];
+  const ids = JSON.stringify(listed.map(({ id }) => id));
   await query(
     `update lineup.gigs set listed = false
       where venue_id not in (select jsonb_array_elements_text($1::text::jsonb))`,
-    [ids],
+    [readIds],
   );
   await removeUnlistedGigs(query);
   await query(
@@ -34,15 +44,16 @@ export async function saveVenues(query: Query, venues: Venue[]): Promise<void> {
       where not listed and id not in (select venue_id from lineup.gigs)`,
   );
   await query(
-    `insert into lineup.venues (id, name, listings_url)
-      select id, name, "listingsUrl"
+    `insert into lineup.venues (id, name, listings_url, collected)
+      select id, name, "listingsUrl", collected
       from jsonb_to_recordset($1::text::jsonb)
-        as venue (id text, name text, "listingsUrl" text)
+        as venue (id text, name text, "listingsUrl" text, collected boolean)
       on conflict (id) do update set
         name = excluded.name,
         listings_url = excluded.listings_url,
+        collected = excluded.collected,
         listed = true`,
-    [JSON.stringify(venues)],
+    [JSON.stringify(listed)],
   );
 }
 

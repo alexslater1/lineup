@@ -514,6 +514,21 @@ describe("saveVenues", () => {
     expect(await savedBills()).toEqual([{ source_id: "x", bill: "Zoe Lark" }]);
   });
 
+  it("keeps a venue that's only linked to, for gigs added by hand", async () => {
+    await saveAtAttic(gig("a"));
+    await addByHand("x", ATTIC.id, "2027-03-06");
+    await saveVenues(query, [HALL], [ATTIC]);
+    expect(
+      await query(
+        "select id, listed, collected from lineup.venues order by id",
+      ),
+    ).toEqual([
+      { id: "attic", listed: true, collected: false },
+      { id: "hall", listed: true, collected: true },
+    ]);
+    expect(await savedGigs()).toMatchObject([{ source_id: "x", listed: true }]);
+  });
+
   it("lists the venue again if it's put back", async () => {
     await saveAtAttic(gig("a"));
     await markGig("a");
