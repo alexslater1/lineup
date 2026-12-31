@@ -26,4 +26,21 @@ npm run dev    # then open http://localhost:5173
 
 Listings need a free [Ticketmaster API key](https://developer.ticketmaster.com/). Copy `.env.example` to `.env` and add it there.
 
+### Local database
+
+Gigs, artists and marks are kept in a Postgres database on [Supabase](https://supabase.com/). The site doesn't use it yet. You can run a copy with made-up gigs. It needs [Docker](https://docs.docker.com/get-started/get-docker/).
+
+```
+npx supabase start    # the first time downloads a few images
+npm run db:migrate    # makes the tables
+npm run db:seed       # adds made-up gigs for this week and later, and two logins
+npx supabase stop     # when you're done
+```
+
+The site's login is `owner@example.com` and the daily job's is `lineup_job`, both with the password `password`. They only exist in the local database.
+
+The tables are in `db/migrations/`. Anyone can read them. Only an account marked as the owner can mark artists, and only the daily job can change the listings. It can't read or change the marks. `db/access.test.ts` checks this with `npm test`, which doesn't need Docker.
+
+## Publishing
+
 Every push to `main` that passes the checks is published to GitHub Pages by `.github/workflows/ci.yml`.
