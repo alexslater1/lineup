@@ -14,6 +14,7 @@
     "listings": "node --env-file=.env collector/listings.ts",
     "save": "node collector/save.ts --dice",
     "save:local": "DATABASE_URL=postgres://lineup_job:password@127.0.0.1:54322/postgres node --env-file=.env collector/save.ts",
+    "import:gigs": "node collector/importGigs.ts",
     "db:migrate": "dbmate --url postgres://postgres:postgres@127.0.0.1:54322/postgres?sslmode=disable --migrations-table lineup.schema_migrations --no-dump-schema up",
     "db:seed": "supabase db query --file supabase/seed.sql && supabase db query --file supabase/owner.sql && supabase db query --file supabase/job.sql"
   },

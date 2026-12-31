@@ -60,6 +60,7 @@ The site also needs a database to read from. Set up the local one below, then co
 | `npm test` | Runs the tests with Vitest |
 | `npm run listings` | Prints the gigs at every venue except those on DICE, and what was left out and why. Saves nothing |
 | `npm run save:local` | Saves the same venues' gigs to the local database, and looks up artists on Spotify |
+| `npm run import:gigs -- <bills.json> <gigography.csv>` | Adds the past gigs I'd saved in an earlier project to the diary at `DATABASE_URL` |
 | `npm run lint` | Runs ESLint and checks formatting with Prettier |
 | `npm run format` | Formats the code with Prettier |
 | `npm run typecheck` | Checks the TypeScript types |
@@ -81,6 +82,8 @@ npx supabase stop     # when you're done
 The site's login is `owner@example.com` and the daily job's is `lineup_job`, both with the password `password`. They only exist in the local database.
 
 `npm run save:local` fills it with real gigs instead, and removes the made-up ones that aren't marked. `npm run db:seed` adds those again. Gigs you've added by hand stay.
+
+`npm run import:gigs` can be run again safely. It never changes a gig that's already in the diary, and it leaves out any I've since deleted and says how many. `--restore-missing` adds those back. The two files aren't in this repo.
 
 The tables are in `db/migrations/`. Anyone can read the listings, artist marks, chosen Spotify pages and the diary of past gigs, which isn't on the site yet. Only an account marked as the owner can mark artists or gigs, choose pages, add gigs by hand, change the diary, or read its notes. Only the daily job can change the listings it collects. It can't read or change the marks, chosen pages or diary, or change a gig added by hand. `db/access.test.ts` checks this with `npm test`, which doesn't need Docker.
 
