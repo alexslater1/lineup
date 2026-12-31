@@ -37,9 +37,9 @@ export default function App() {
         )}
       </main>
       <footer>
-        Listings come from Ticketmaster, DICE and venues' own sites, and are
-        updated every night. A few are added by hand. This site doesn't collect
-        anything about visitors.
+        Listings come from Ticketmaster, DICE, The List and venues' own sites,
+        and are updated every night. A few are added by hand. This site doesn't
+        collect anything about visitors.
       </footer>
     </>
   );

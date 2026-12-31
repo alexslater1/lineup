@@ -14,6 +14,9 @@ export interface Venue {
   lastReadAt: string | null; // null until its gigs are first collected
 }
 
+/** The source of gigs from list.co.uk, which has to be credited. */
+export const THE_LIST = "the-list";
+
 /** The owner's choice of Spotify page, with no ID if the artist isn't there. */
 export interface ChosenPage {
   spotifyId: string | null;
@@ -108,6 +111,11 @@ export function priceText({ priceFrom, priceTo }: Gig): string | null {
   if (priceFrom === null) return null;
   if (priceTo === null || priceTo === priceFrom) return pounds(priceFrom);
   return `${pounds(priceFrom)} to ${pounds(priceTo)}`;
+}
+
+/** The words for a gig's link, which credits The List for its own page. */
+export function linkText({ source }: Gig): string {
+  return source === THE_LIST ? "Listed by The List" : "See tickets";
 }
 
 function pounds(pence: number): string {

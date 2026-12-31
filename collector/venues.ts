@@ -5,6 +5,7 @@ import { readHopeAndAnchor } from "./sources/hopeAndAnchor.ts";
 import { readIvyHouse } from "./sources/ivyHouse.ts";
 import { readMothClub } from "./sources/mothClub.ts";
 import { readSquarespace } from "./sources/squarespace.ts";
+import { onTheList } from "./sources/theList.ts";
 import { readTheSocial } from "./sources/theSocial.ts";
 import * as pages from "./sources/venuePages.ts";
 
@@ -24,8 +25,9 @@ export interface DiceVenue extends VenueDetails {
   diceName: string;
 }
 
-/** A venue whose own site is read. */
+/** A venue read from a web page, which is its own site's unless source says. */
 export interface SiteVenue extends VenueDetails {
+  source?: string;
   readSite: () => Promise<Listings>;
 }
 
@@ -187,6 +189,13 @@ export const VENUES: Venue[] = [
     ticketmasterIds: ["KovZpZAtadaA"],
   },
   {
+    id: "falkor",
+    name: "Falkor",
+    listingsUrl: "https://falkor.london/whats-on",
+    // The List still has it under its old name
+    ...onTheList("90625-folklore", "Falkor"),
+  },
+  {
     id: "fiddlers-elbow",
     name: "The Fiddler's Elbow",
     listingsUrl: "https://www.thefiddlerselbow.co.uk/whos-playing",
@@ -334,6 +343,12 @@ export const VENUES: Venue[] = [
       readCalendar("https://newriverstudios.com", "New River Studios"),
   },
   {
+    id: "notting-hill-arts-club",
+    name: "Notting Hill Arts Club",
+    listingsUrl: "https://nottinghillartsclub.com/events-list/",
+    ...onTheList("58821-notting-hill-arts-club", "Notting Hill Arts Club"),
+  },
+  {
     id: "o2",
     name: "The O2",
     listingsUrl: "https://www.theo2.co.uk/events",
@@ -394,6 +409,24 @@ export const VENUES: Venue[] = [
     name: "Paper Dress Vintage",
     listingsUrl: "https://paperdressvintage.co.uk/by-night",
     readSite: () => pages.readVenuePage(pages.PAPER_DRESS_VINTAGE),
+  },
+  {
+    id: "rough-trade-denmark-street",
+    name: "Rough Trade Denmark Street",
+    listingsUrl: "https://www.roughtrade.com/en-gb/events/denmark-street",
+    ...onTheList("142039-rough-trade", "Rough Trade Denmark Street"),
+  },
+  {
+    id: "rough-trade-east",
+    name: "Rough Trade East",
+    listingsUrl: "https://www.roughtrade.com/en-gb/events/east-london",
+    ...onTheList("110792-rough-trade-east", "Rough Trade East"),
+  },
+  {
+    id: "rough-trade-west",
+    name: "Rough Trade West",
+    listingsUrl: "https://www.roughtrade.com/en-gb/events/west-london",
+    ...onTheList("129824-rough-trade-west", "Rough Trade West"),
   },
   {
     id: "roundhouse",

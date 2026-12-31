@@ -1,5 +1,5 @@
 import { londonTime } from "../lib/dates.ts";
-import { changeText, priceText, type Gig } from "../lib/gigs.ts";
+import { changeText, linkText, priceText, type Gig } from "../lib/gigs.ts";
 import type { GigMark } from "../lib/marks.ts";
 import { gigHash } from "../lib/route.ts";
 import "../styles/gig-summary.css";
@@ -49,7 +49,7 @@ export function GigSummary({ gig, mark, crossedOff }: GigSummaryProps) {
           target="_blank"
           rel="noreferrer"
         >
-          {priceText(gig) ?? "See tickets"}
+          {priceText(gig) ?? linkText(gig)}
         </a>
       ) : (
         <span>{priceText(gig) ?? "No price listed"}</span>

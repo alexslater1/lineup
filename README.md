@@ -8,9 +8,11 @@ The site is at [alexslater1.github.io/lineup](https://alexslater1.github.io/line
 
 Picking a gig opens it, with each artist's Spotify player or a link to search for them. Full songs need you to be logged in to Spotify in that browser, otherwise it plays short clips. Nothing loads from Spotify until you press Listen.
 
-A job on GitHub saves the listings to a database every night, and the site reads them from there. They come from Ticketmaster's [Discovery API](https://developer.ticketmaster.com/products-and-docs/apis/discovery-api/v2/) for 38 venues, from [DICE](https://dice.fm/) for six, and from the venue's own site for another 30. DICE gave permission for this project to read its six venues once a day, and so did The Windmill and The Half Moon for their own sites, so please ask them before doing the same. The job leaves out tribute acts, club nights, DJ sets, comedy and repeats. If it's unclear, the gig is kept. The venues are in `collector/venues.ts`.
+A job on GitHub saves the listings to a database every night, and the site reads them from there. They come from Ticketmaster's [Discovery API](https://developer.ticketmaster.com/products-and-docs/apis/discovery-api/v2/) for 38 venues, from [DICE](https://dice.fm/) for six, from [The List](https://list.co.uk/) for five, and from the venue's own site for another 30. DICE and The List gave permission for this project to read those venues once a day, and so did The Windmill and The Half Moon for their own sites, so please ask them before doing the same. The job leaves out tribute acts, club nights, DJ sets, comedy and repeats. If it's unclear, the gig is kept. The venues are in `collector/venues.ts`.
 
 A venue's own site is read at most once a day, slowly, and only where its `robots.txt` allows it. These sites give the time doors open, and they often list everyone playing in the title or description, so some line-ups are worked out from those and can be wrong.
+
+A gig from The List says so, with a link to its page there. It has only the date and artists, and each venue's page there holds no more than the next 12 events, talks and signings included.
 
 The job also finds each artist's [Spotify](https://open.spotify.com/) page. It uses the link or track in the listing if there is one. Otherwise it searches once for the name, and uses the result only if exactly one artist in it has that name. Those are marked as guesses, because they could be someone else. It looks up 300 artists a night, those playing soonest first.
 
@@ -86,7 +88,7 @@ The tables are in `db/migrations/`. Anyone can read the listings, artist marks a
 
 - A venue that can't be read keeps the gigs it had, and the job is marked as failed. After a week, the site says when that venue was last updated and links to its own page.
 - If Spotify stops answering, the gigs are still saved. The artists left over wait for the next night, and the job is marked as failed.
-- Only this job reads DICE. The database records each read of DICE or a venue's own site before it starts, so running the job again won't read them twice in a day, even after a failure.
+- Only this job reads DICE. The database records each read of DICE, The List or a venue's own site before it starts, so running the job again won't read them twice in a day, even after a failure.
 - GitHub turns off scheduled jobs in a public repo after 60 days without a commit. If the last one is at least 50 days old, the workflow adds an empty commit to keep the job running.
 
 ## Publishing

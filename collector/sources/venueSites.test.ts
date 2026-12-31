@@ -8,6 +8,7 @@ import * as hope from "./hopeAndAnchor.ts";
 import { readWhatsOn } from "./ivyHouse.ts";
 import { type MothShow, readShows } from "./mothClub.ts";
 import * as squarespace from "./squarespace.ts";
+import { readListPage } from "./theList.ts";
 import { readEventsPage } from "./theSocial.ts";
 import * as pages from "./venuePages.ts";
 
@@ -648,5 +649,70 @@ describe("Aces and Eights", () => {
     expect(event.notAGig).toBeNull();
     const page = details("A bit of stand-up about owls.");
     expect(withDetails(event, page).notAGig).toBe("not music");
+  });
+});
+
+describe("The List", () => {
+  const event = (title: string, category = "Music", about = "Songs.") =>
+    `<article>
+      <a href="/whats-on/7-kites"></a>
+      <div><h2><a href="/whats-on/7-kites">${title}</a></h2>
+      <p><time datetime="2027-03-05">5 Mar 2027</time></p></div>
+      <div><a href="/whats-on/category/x">${category}</a></div>
+      <p>${about}</p>
+    </article>`;
+  const read = (events: string, slug = "1-hall") =>
+    readListPage(
+      `<h1>The Hall</h1><div id="venue-events">${events}</div>`,
+      slug,
+      "The Hall",
+    );
+
+  it("reads the date and artists, with a link to the event", () => {
+    const listings = read(event("Loud Week 2027: Pale Kites + Night Bus"));
+    expect(billsIn(listings)).toEqual([["Pale Kites", "Night Bus"]]);
+    expect(listings.gigs[0]).toMatchObject({
+      night: "2027-03-05",
+      startsAt: null,
+      genre: null,
+      ticketUrl: "https://list.co.uk/whats-on/7-kites",
+    });
+  });
+
+  it("tells apart a tour's gigs at two venues", () => {
+    const ids = ["1-hall", "2-shop"].map(
+      (slug) => read(event("Pale Kites"), slug).gigs[0].sourceId,
+    );
+    expect(ids[0]).not.toBe(ids[1]);
+  });
+
+  it("keeps a record shop's gigs, but not its talks and signings", () => {
+    const listings = read(
+      event("Pale Kites: Stripped Back/Q&amp;a + Signing") +
+        event("Tin Lark: Solo Acoustic Performance + Signing") +
+        event("Night Bus: 'Moth' Album Signing") +
+        event("Moth: in Conversation + Book Signing"),
+    );
+    expect(billsIn(listings)).toEqual([["Pale Kites"], ["Tin Lark"]]);
+    expect(reasonsIn(listings)).toEqual(["talk or signing", "talk or signing"]);
+  });
+
+  it("goes by the category and description too", () => {
+    const listings = read(
+      event("Pale Kites", "Theatre") +
+        event("Clouds", "Music", "Mixed by our resident R&amp;B selectors") +
+        event("80 Years of Moth", "Music", "A listening party in the shop") +
+        event("Night Bus", "Dance"),
+    );
+    expect(billsIn(listings)).toEqual([["Night Bus"]]);
+    expect(reasonsIn(listings)).toEqual([
+      "not music",
+      "club night",
+      "listening party",
+    ]);
+  });
+
+  it("fails when the page has no events", () => {
+    expect(() => read("")).toThrow("No events were found");
   });
 });

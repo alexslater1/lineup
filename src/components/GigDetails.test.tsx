@@ -81,6 +81,14 @@ describe("GigDetails", () => {
     ).not.toContain("See tickets");
   });
 
+  it("credits The List, with a link to the event there", () => {
+    const html = render(false, "heard", null, { ...GIG, source: "the-list" });
+    expect(html).toMatch(
+      /href="https:\/\/example.com\/tickets\/1"[^>]*>Listed by The List</,
+    );
+    expect(html).not.toContain("See tickets");
+  });
+
   it("presses the owner's mark for the gig", () => {
     const html = render(true, "heard", "going");
     expect(html).toMatch(/aria-pressed="true"[^>]*>Going</);

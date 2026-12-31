@@ -1,6 +1,7 @@
 import { useState } from "react";
 import {
   changeText,
+  linkText,
   priceText,
   whenText,
   type ChosenPage,
@@ -85,7 +86,7 @@ export function GigDetails({
           target="_blank"
           rel="noreferrer"
         >
-          See tickets
+          {linkText(gig)}
         </a>
       )}
       {onEdit && (
