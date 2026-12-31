@@ -39,6 +39,14 @@ describe("App", () => {
     }
   });
 
+  it("keeps showing the diary to a visitor who opens a link to edit it", () => {
+    for (const hash of ["#/diary/add", "#/diary/gig/1"]) {
+      const page = html(false, hash);
+      expect(page).toContain("<h1>Diary</h1>");
+      expect(page).not.toContain("<form");
+    }
+  });
+
   it("asks for a password on the login screen", () => {
     expect(html(false, "#/login")).toContain('type="password"');
     expect(html(true, "#/login")).not.toContain('type="password"');

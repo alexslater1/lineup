@@ -1,5 +1,5 @@
 import { londonTime, nightOf } from "./dates.ts";
-import type { Artist, Gig } from "./gigs.ts";
+import type { Gig } from "./gigs.ts";
 import { matchKey } from "./names.ts";
 
 /** The source of gigs added by hand, which are the only ones to edit. */
@@ -23,10 +23,7 @@ export function readGigForm(form: FormData, sourceId: string): GigEntry {
   const day = text("day");
   const time = text("time");
   const price = text("price");
-  const artists = text("artists")
-    .split("\n")
-    .map((name) => name.trim())
-    .filter(Boolean);
+  const artists = readArtists(text("artists"));
   return {
     sourceId,
     venueId: text("venue"),
@@ -39,8 +36,19 @@ export function readGigForm(form: FormData, sourceId: string): GigEntry {
   };
 }
 
+/** The names in a box of artists, one to a line. */
+export function readArtists(text: string): string[] {
+  return text
+    .split("\n")
+    .map((name) => name.trim())
+    .filter(Boolean);
+}
+
 /** The IDs of artists who were on the bill but aren't among these names. */
-export function artistsWhoLeft(before: Artist[], names: string[]): number[] {
+export function artistsWhoLeft(
+  before: { id: number; name: string }[],
+  names: string[],
+): number[] {
   const playing = new Set(names.map(matchKey));
   return before
     .filter(({ name }) => !playing.has(matchKey(name)))

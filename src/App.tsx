@@ -2,7 +2,14 @@ import { useEffect } from "react";
 import { TopBar } from "./components/TopBar.tsx";
 import { useHash } from "./components/useHash.ts";
 import { useOwner } from "./data/useOwner.ts";
-import { parseAdding, parseGig, parsePending, parseWeek } from "./lib/route.ts";
+import {
+  isDiary,
+  parseAdding,
+  parseGig,
+  parsePastGig,
+  parsePending,
+  parseWeek,
+} from "./lib/route.ts";
 import { Calendar } from "./pages/Calendar.tsx";
 import { Diary } from "./pages/Diary.tsx";
 import { Login } from "./pages/Login.tsx";
@@ -25,8 +32,12 @@ export default function App() {
           <p className="lede">Loading…</p>
         ) : onLogin && !owner ? (
           <Login reason="Only the owner of this site can mark artists and gigs." />
-        ) : hash === "#/diary" ? (
-          <Diary />
+        ) : isDiary(hash) ? (
+          <Diary
+            gigId={parsePastGig(hash)}
+            adding={hash === "#/diary/add"}
+            editable={owner}
+          />
         ) : (
           <Calendar
             // Loads again after logging in or out, as the owner sees more gigs

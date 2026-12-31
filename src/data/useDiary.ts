@@ -9,10 +9,16 @@ export function useDiary() {
 
   const load = useCallback(
     () =>
-      loadDiary().then(setGigs, (error) => {
-        console.error(error);
-        setFailed(true);
-      }),
+      loadDiary().then(
+        (gigs) => {
+          setGigs(gigs);
+          setFailed(false);
+        },
+        (error) => {
+          console.error(error);
+          setFailed(true);
+        },
+      ),
     [],
   );
 
@@ -26,5 +32,5 @@ export function useDiary() {
     load();
   }
 
-  return { gigs, failed, retry };
+  return { gigs, failed, load, retry };
 }

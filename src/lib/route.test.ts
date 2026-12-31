@@ -2,10 +2,13 @@ import { describe, expect, it } from "vitest";
 import {
   addHash,
   gigHash,
+  isDiary,
   parseAdding,
   parseGig,
+  parsePastGig,
   parsePending,
   parseWeek,
+  pastGigHash,
   pendingHash,
   weekHash,
 } from "./route.ts";
@@ -67,5 +70,33 @@ describe("parseAdding", () => {
   it("isn't mistaken for a week or the pending gigs", () => {
     expect(parseAdding(weekHash("2027-03-01"))).toBe(false);
     expect(parseAdding(pendingHash("2027-03-01"))).toBe(false);
+  });
+});
+
+describe("isDiary", () => {
+  it.each(["#/diary", "#/diary/add", pastGigHash(42)])(
+    "shows the diary for %j",
+    (hash) => {
+      expect(isDiary(hash)).toBe(true);
+    },
+  );
+
+  it.each(["", "#/diaryx", weekHash("2027-03-01")])(
+    "doesn't show it for %j",
+    (hash) => {
+      expect(isDiary(hash)).toBe(false);
+    },
+  );
+});
+
+describe("parsePastGig", () => {
+  it("gets back a past gig from its link", () => {
+    expect(parsePastGig(pastGigHash(42))).toBe(42);
+  });
+
+  it("isn't mistaken for a gig in the calendar", () => {
+    expect(parseGig(pastGigHash(42))).toBeNull();
+    expect(parsePastGig(gigHash({ id: 42, night: "2027-03-04" }))).toBeNull();
+    expect(parsePastGig("#/diary/add")).toBeNull();
   });
 });

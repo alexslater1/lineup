@@ -1,8 +1,10 @@
+import { readArtists } from "./gigEntry.ts";
 import type { Gig, Venue } from "./gigs.ts";
 import { matchKey } from "./names.ts";
 
 export interface DiaryGig {
   id: number;
+  sourceId: string;
   night: string; // "YYYY-MM-DD"
   venue: string;
   city: string | null;
@@ -10,6 +12,16 @@ export interface DiaryGig {
   rating: number | null; // 1 to 10
   setlistUrl: string | null;
   artists: { id: number; name: string }[]; // headliner first
+}
+
+/** A past gig ready to save, without the parts that are kept as they are. */
+export interface DiaryEntry {
+  sourceId: string;
+  night: string;
+  venue: string;
+  city: string | null;
+  title: string | null;
+  artists: string[]; // headliner first
 }
 
 export interface DiaryYear {
@@ -26,13 +38,44 @@ export function diarySourceId(gigId: number): string {
  * A gig from the calendar, ready to save in the diary. It's only the night,
  * venue and artists, as Ticketmaster's details can't be kept after the date.
  */
-export function diaryEntry({ id, night, artists }: Gig, venue: Venue) {
+export function diaryEntry(
+  { id, night, artists }: Gig,
+  venue: Venue,
+): DiaryEntry {
   return {
     sourceId: diarySourceId(id),
     night,
     venue: venue.name,
-    artists: artists.map(({ name }) => ({ name, matchName: matchKey(name) })),
+    city: null,
+    title: null,
+    artists: artists.map(({ name }) => name),
   };
+}
+
+/** Reads the form for adding or correcting a past gig. */
+export function readDiaryForm(form: FormData, sourceId: string): DiaryEntry {
+  const text = (name: string) => String(form.get(name) ?? "").trim();
+  return {
+    sourceId,
+    night: text("night"),
+    venue: text("venue"),
+    city: text("city") || null,
+    title: text("title") || null,
+    artists: readArtists(text("artists")),
+  };
+}
+
+/**
+ * Venue names to suggest, in alphabetical order. One spelled two ways is
+ * suggested as it was first given.
+ */
+export function venueSuggestions(names: string[]): string[] {
+  const byKey = new Map<string, string>();
+  for (const name of names) {
+    const key = matchKey(name);
+    if (!byKey.has(key)) byKey.set(key, name);
+  }
+  return [...byKey.values()].sort((a, b) => a.localeCompare(b, "en-GB"));
 }
 
 /** Gigs in date order, split by the year they were in. */

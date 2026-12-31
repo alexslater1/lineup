@@ -1,10 +1,18 @@
 import { describe, expect, it } from "vitest";
-import { billing, diaryEntry, groupByYear, type DiaryGig } from "./diary.ts";
+import {
+  billing,
+  diaryEntry,
+  groupByYear,
+  readDiaryForm,
+  venueSuggestions,
+  type DiaryGig,
+} from "./diary.ts";
 import type { Gig, Venue } from "./gigs.ts";
 
 function gig(change: Partial<DiaryGig>): DiaryGig {
   return {
     id: 1,
+    sourceId: "made-up:1",
     night: "2025-06-14",
     venue: "The Old Granary",
     city: "Leeds",
@@ -58,11 +66,58 @@ describe("diaryEntry", () => {
       sourceId: "lineup:12",
       night: "2027-03-05",
       venue: "The Foundry",
-      artists: [
-        { name: "Mara Quill", matchName: "maraquill" },
-        { name: "The Tin Harbour", matchName: "tinharbour" },
-      ],
+      city: null,
+      title: null,
+      artists: ["Mara Quill", "The Tin Harbour"],
     });
+  });
+});
+
+describe("readDiaryForm", () => {
+  function form(fields: Record<string, string>): FormData {
+    const data = new FormData();
+    for (const [name, value] of Object.entries(fields)) data.set(name, value);
+    return data;
+  }
+
+  it("reads a festival, trimming what was typed", () => {
+    const fields = {
+      night: "2024-08-24",
+      venue: " Saltmarsh Farm ",
+      city: "Whitstable ",
+      title: " Saltmarsh Weekender",
+      artists: "Mara Quill\r\n\r\n Oak, Ash & Elm ",
+    };
+    expect(readDiaryForm(form(fields), "a")).toEqual({
+      sourceId: "a",
+      night: "2024-08-24",
+      venue: "Saltmarsh Farm",
+      city: "Whitstable",
+      title: "Saltmarsh Weekender",
+      artists: ["Mara Quill", "Oak, Ash & Elm"],
+    });
+  });
+
+  it("leaves out a city or festival that's blank", () => {
+    const fields = {
+      night: "2024-08-24",
+      venue: "The Foundry",
+      city: " ",
+      title: "",
+      artists: "Nettle",
+    };
+    expect(readDiaryForm(form(fields), "a")).toMatchObject({
+      city: null,
+      title: null,
+    });
+  });
+});
+
+describe("venueSuggestions", () => {
+  it("sorts venues and gives each one once, as first spelled", () => {
+    expect(
+      venueSuggestions(["The Foundry", "Boiler Room", "FOUNDRY", "Élan Hall"]),
+    ).toEqual(["Boiler Room", "Élan Hall", "The Foundry"]);
   });
 });
 
