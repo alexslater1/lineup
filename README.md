@@ -40,9 +40,13 @@ If a listing is replaced by a new one, the gig keeps its mark. The job treats tw
 
 Some gigs aren't in any of these listings. When I'm logged in, "Add a gig" above the week takes a venue, date and artists, with the time, price and ticket link if they're known. Everyone can see these gigs. I can edit or delete them from the open gig, and the nightly job leaves them alone. If one of them lists the same gig later, only mine is shown.
 
+## Diary
+
+The Diary link in the top bar lists the gigs I've been to, year by year with the latest first. Each has its line-up, venue and city, my rating out of 10 if I've given one, and a link to its page on [setlist.fm](https://www.setlist.fm/) if I have it. They were brought in from an earlier project. setlist.fm gave permission to keep the line-ups that came from there. Anyone can read the diary.
+
 ## Log in
 
-Anyone can look through the gigs and see my artist marks. Only I can log in to change them, add gigs or choose Spotify pages, with the link in the top bar, and there's no way to sign up. Logging out only affects the device it's done on.
+Anyone can look through the gigs and diary, and see my artist marks. Only I can log in to change them, add gigs or choose Spotify pages, with the link in the top bar, and there's no way to sign up. Logging out only affects the device it's done on.
 
 ## Run it yourself
 
@@ -75,7 +79,7 @@ Gigs, artists and marks are kept in a Postgres database on [Supabase](https://su
 ```
 npx supabase start    # the first time downloads a few images
 npm run db:migrate    # makes the tables
-npm run db:seed       # adds made-up gigs for this week and later, and two logins
+npm run db:seed       # adds made-up gigs, past ones included, and two logins
 npx supabase stop     # when you're done
 ```
 
@@ -85,7 +89,7 @@ The site's login is `owner@example.com` and the daily job's is `lineup_job`, bot
 
 `npm run import:gigs` can be run again safely. It never changes a gig that's already in the diary, and it leaves out any I've since deleted and says how many. `--restore-missing` adds those back. The two files aren't in this repo.
 
-The tables are in `db/migrations/`. Anyone can read the listings, artist marks, chosen Spotify pages and the diary of past gigs, which isn't on the site yet. Only an account marked as the owner can mark artists or gigs, choose pages, add gigs by hand, change the diary, or read its notes. Only the daily job can change the listings it collects. It can't read or change the marks, chosen pages or diary, or change a gig added by hand. `db/access.test.ts` checks this with `npm test`, which doesn't need Docker.
+The tables are in `db/migrations/`. Anyone can read the listings, artist marks, chosen Spotify pages and the diary of past gigs. Only an account marked as the owner can mark artists or gigs, choose pages, add gigs by hand, change the diary, or read its notes. Only the daily job can change the listings it collects. It can't read or change the marks, chosen pages or diary, or change a gig added by hand. `db/access.test.ts` checks this with `npm test`, which doesn't need Docker.
 
 ## The nightly job
 

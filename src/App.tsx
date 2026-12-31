@@ -4,6 +4,7 @@ import { useHash } from "./components/useHash.ts";
 import { useOwner } from "./data/useOwner.ts";
 import { parseAdding, parseGig, parsePending, parseWeek } from "./lib/route.ts";
 import { Calendar } from "./pages/Calendar.tsx";
+import { Diary } from "./pages/Diary.tsx";
 import { Login } from "./pages/Login.tsx";
 
 export default function App() {
@@ -24,6 +25,8 @@ export default function App() {
           <p className="lede">Loading…</p>
         ) : onLogin && !owner ? (
           <Login reason="Only the owner of this site can mark artists and gigs." />
+        ) : hash === "#/diary" ? (
+          <Diary />
         ) : (
           <Calendar
             // Loads again after logging in or out, as the owner sees more gigs

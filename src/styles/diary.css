@@ -1,0 +1,75 @@
+.diary {
+  max-width: 720px;
+}
+
+.diary h2 {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin: 24px 0 0;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+  background: var(--page);
+  font-size: 18px;
+  font-weight: 650;
+}
+
+.diary h2 span {
+  color: var(--ink-2);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.diary ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.diary li {
+  display: flex;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.diary time {
+  flex: none;
+  width: 84px;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.diary .details {
+  flex: 1;
+  min-width: 0;
+  color: var(--ink-2);
+  overflow-wrap: anywhere;
+}
+
+.diary h3 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.diary p {
+  margin: 0;
+}
+
+.diary .details a {
+  display: inline-block;
+  padding: 4px 0;
+  color: var(--accent-text);
+}
+
+.diary .rating {
+  flex: none;
+  color: var(--accent-text);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}

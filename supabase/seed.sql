@@ -158,5 +158,34 @@ where source = 'made-up' and source_id in ('g23', 'g24', 'g25', 'g26');
 
 drop table made_up_gigs;
 
+create temporary table made_up_diary as
+select * from (values
+  ('d01', date '2026-11-20', 'The Boiler Room', 'London', null, 9, 'https://example.com/setlists/d01', array['The Tin Harbour', 'Nettle']),
+  ('d02', date '2026-08-29', 'Saltmarsh Farm', 'Whitstable', 'Saltmarsh Weekender', 8, null, array['Velvet Ditch', 'Mara Quill', 'Static Orchard', 'Gutter Saints', 'Low Tide Committee', 'Oh Wonderful Machine', 'Pale Kestrel', 'Hollow Pines']),
+  ('d03', date '2026-03-06', 'Tramshed Arena', 'London', null, null, 'https://example.com/setlists/d03', array['Static Orchard']),
+  -- two gigs on one date
+  ('d04', date '2025-10-11', 'The Nine Bells', 'London', null, 6, null, array['Pale Kestrel']),
+  ('d05', date '2025-10-11', 'The Foundry', 'London', null, 10, 'https://example.com/setlists/d05', array['Gutter Saints', 'Hollow Pines', 'Velvet Ditch']),
+  ('d06', date '2025-02-01', 'St Aldhelm''s Church and Community Hall', 'London', null, 7, null, array['Benedict Farrow and the Northern Lights Ensemble', 'Ines Calder']),
+  -- no city, rating or link
+  ('d07', date '2023-05-19', 'The Old Granary', null, null, null, null, array['The Tin Harbour', 'Mara Quill'])
+) as gig (id, night, venue, city, title, rating, setlist_url, acts);
+
+insert into lineup.diary_gigs
+  (source_id, night, venue, city, title, rating, setlist_url)
+select 'made-up:' || id, night, venue, city, title, rating, setlist_url
+from made_up_diary
+on conflict (source_id) do nothing;
+
+insert into lineup.diary_artists (gig_id, artist_id, position)
+select diary_gigs.id, artists.id, act.position
+from made_up_diary
+cross join unnest(acts) with ordinality as act (name, position)
+join lineup.diary_gigs on diary_gigs.source_id = 'made-up:' || made_up_diary.id
+join lineup.artists on artists.name = act.name
+on conflict do nothing;
+
+drop table made_up_diary;
+
 end
 $$;

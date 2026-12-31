@@ -33,6 +33,12 @@ describe("App", () => {
     expect(html(null)).not.toMatch(/Log (in|out)/);
   });
 
+  it("shows the diary to anyone", () => {
+    for (const owner of [true, false]) {
+      expect(html(owner, "#/diary")).toContain("<h1>Diary</h1>");
+    }
+  });
+
   it("asks for a password on the login screen", () => {
     expect(html(false, "#/login")).toContain('type="password"');
     expect(html(true, "#/login")).not.toContain('type="password"');
