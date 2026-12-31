@@ -1,11 +1,14 @@
 import type { ReactNode } from "react";
-import type { Artist } from "../lib/gigs.ts";
+import type { Artist, ChosenPage } from "../lib/gigs.ts";
 import "../styles/artist-player.css";
+import { PageChooser } from "./PageChooser.tsx";
 
 interface ArtistPlayerProps {
   artist: Artist;
   open: boolean;
   onToggle(): void;
+  /** Only given to the owner. Returns a message if it couldn't save. */
+  onChoosePage?(page: ChosenPage | null): Promise<string | null>;
   /** Shown between the player and the links. */
   children?: ReactNode;
 }
@@ -18,9 +21,12 @@ export function ArtistPlayer({
   artist,
   open,
   onToggle,
+  onChoosePage,
   children,
 }: ArtistPlayerProps) {
-  const { name, spotifyId, spotifyIsGuess, youtubeUrl, instagramUrl } = artist;
+  const { name, chosenPage, youtubeUrl, instagramUrl } = artist;
+  const { spotifyId } = chosenPage ?? artist;
+  const isGuess = !chosenPage && artist.spotifyIsGuess;
   return (
     <li className="artist-player">
       <h3>{name}</h3>
@@ -34,9 +40,10 @@ export function ArtistPlayer({
           {open ? "Hide" : "Listen"}
         </button>
       )}
-      {spotifyId && spotifyIsGuess && (
+      {spotifyId && isGuess && (
         <p>Matched by name, so this could be a different {name}.</p>
       )}
+      {chosenPage && !spotifyId && <p>Not on Spotify.</p>}
       {spotifyId && open && (
         <iframe
           src={`https://open.spotify.com/embed/artist/${spotifyId}`}
@@ -54,11 +61,13 @@ export function ArtistPlayer({
             label={`Open ${name} in Spotify`}
           />
         ) : (
-          <ArtistLink
-            href={`https://open.spotify.com/search/${encodeURIComponent(name)}/artists`}
-            text="Search Spotify"
-            label={`Search Spotify for ${name}`}
-          />
+          !chosenPage && (
+            <ArtistLink
+              href={`https://open.spotify.com/search/${encodeURIComponent(name)}/artists`}
+              text="Search Spotify"
+              label={`Search Spotify for ${name}`}
+            />
+          )
         )}
         {youtubeUrl && (
           <ArtistLink
@@ -73,6 +82,9 @@ export function ArtistPlayer({
             text="Instagram"
             label={`${name} on Instagram`}
           />
+        )}
+        {onChoosePage && (
+          <PageChooser artist={artist} onChoose={onChoosePage} />
         )}
       </div>
     </li>

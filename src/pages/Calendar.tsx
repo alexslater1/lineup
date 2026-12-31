@@ -8,6 +8,7 @@ import { StatusFilter } from "../components/StatusFilter.tsx";
 import { WeekGrid } from "../components/WeekGrid.tsx";
 import { WeekList } from "../components/WeekList.tsx";
 import { useMedia } from "../components/useMedia.ts";
+import { saveChosenPage } from "../data/artistPages.ts";
 import { useListings, type Listings } from "../data/useListings.ts";
 import { useMarks } from "../data/useMarks.ts";
 import {
@@ -18,7 +19,7 @@ import {
   weekText,
 } from "../lib/dates.ts";
 import { BY_HAND, type GigEntry } from "../lib/gigEntry.ts";
-import { gigsByVenue } from "../lib/gigs.ts";
+import { gigsByVenue, type ChosenPage } from "../lib/gigs.ts";
 import {
   currentMarks,
   hasStatus,
@@ -94,6 +95,14 @@ export function Calendar({
     window.location.replace(gigHash({ id, night }));
   }
 
+  async function choosePage(artistId: number, page: ChosenPage | null) {
+    if (!(await saveChosenPage(artistId, page))) {
+      return "Couldn't save that. Check your connection and try again.";
+    }
+    await loadListings();
+    return null;
+  }
+
   function leaveDeleted() {
     closePanel();
     loadListings();
@@ -165,6 +174,7 @@ export function Calendar({
               editable={editable}
               onMark={changeMark}
               onMarkGig={(mark) => changeGigMark(gigId, mark)}
+              onChoosePage={choosePage}
               onSaved={showSaved}
               onDeleted={leaveDeleted}
               onClose={closePanel}
@@ -211,6 +221,10 @@ interface OpenGigProps {
   editable: boolean;
   onMark(artistId: number, mark: Mark | null): Promise<string | null>;
   onMarkGig(mark: GigMark | null): Promise<string | null>;
+  onChoosePage(
+    artistId: number,
+    page: ChosenPage | null,
+  ): Promise<string | null>;
   onSaved(id: number, entry: GigEntry): Promise<void>;
   onDeleted(): void;
   onClose(): void;
@@ -224,6 +238,7 @@ function OpenGig({
   editable,
   onMark,
   onMarkGig,
+  onChoosePage,
   onSaved,
   onDeleted,
   onClose,
@@ -252,6 +267,7 @@ function OpenGig({
           editable={editable}
           onMark={onMark}
           onMarkGig={onMarkGig}
+          onChoosePage={onChoosePage}
           onEdit={
             editable && gig.source === BY_HAND
               ? () => setEditing(true)

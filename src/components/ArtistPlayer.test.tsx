@@ -8,6 +8,7 @@ const ARTIST: Artist = {
   name: "Oak & Ash",
   spotifyId: "0000000000000000000001",
   spotifyIsGuess: false,
+  chosenPage: null,
   youtubeUrl: null,
   instagramUrl: null,
 };
@@ -48,5 +49,24 @@ describe("ArtistPlayer", () => {
       'href="https://open.spotify.com/search/Oak%20%26%20Ash/artists"',
     );
     expect(html).toContain('href="https://www.youtube.com/@oakandash"');
+  });
+
+  it("plays a chosen page instead of a guess", () => {
+    const html = render(
+      {
+        spotifyIsGuess: true,
+        chosenPage: { spotifyId: "0000000000000000000002" },
+      },
+      true,
+    );
+    expect(html).toContain("embed/artist/0000000000000000000002");
+    expect(html).not.toContain("0000000000000000000001");
+    expect(html).not.toContain("Matched by name");
+  });
+
+  it("neither plays nor searches for an artist who isn't on Spotify", () => {
+    const html = render({ chosenPage: { spotifyId: null } }, true);
+    expect(html).toContain("Not on Spotify");
+    expect(html).not.toContain("open.spotify.com");
   });
 });

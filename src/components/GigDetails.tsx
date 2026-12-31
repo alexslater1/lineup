@@ -3,6 +3,7 @@ import {
   changeText,
   priceText,
   whenText,
+  type ChosenPage,
   type Gig,
   type Venue,
 } from "../lib/gigs.ts";
@@ -36,6 +37,10 @@ interface GigDetailsProps {
   editable: boolean;
   onMark(artistId: number, mark: Mark | null): Promise<string | null>;
   onMarkGig(mark: GigMark | null): Promise<string | null>;
+  onChoosePage(
+    artistId: number,
+    page: ChosenPage | null,
+  ): Promise<string | null>;
   /** Only given for a gig that can be edited. */
   onEdit?(): void;
 }
@@ -49,6 +54,7 @@ export function GigDetails({
   editable,
   onMark,
   onMarkGig,
+  onChoosePage,
   onEdit,
 }: GigDetailsProps) {
   // One player at a time, so two artists can't play over each other
@@ -105,6 +111,9 @@ export function GigDetails({
               open={artist.id === playing}
               onToggle={() =>
                 setPlaying(artist.id === playing ? null : artist.id)
+              }
+              onChoosePage={
+                editable ? (page) => onChoosePage(artist.id, page) : undefined
               }
             >
               {editable ? (

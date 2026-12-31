@@ -22,7 +22,7 @@ export function loadGigs(): Promise<Gig[]> {
     supabase
       .from("gigs")
       .select(
-        "id, venueId:venue_id, source, sourceId:source_id, night, startsAt:starts_at, title, genre, priceFrom:price_from, priceTo:price_to, status, movedFrom:moved_from, ticketUrl:ticket_url, listed, artists:gig_artists(...artists(id, name, spotifyId:spotify_id, spotifyIsGuess:spotify_is_guess, youtubeUrl:youtube_url, instagramUrl:instagram_url))",
+        "id, venueId:venue_id, source, sourceId:source_id, night, startsAt:starts_at, title, genre, priceFrom:price_from, priceTo:price_to, status, movedFrom:moved_from, ticketUrl:ticket_url, listed, artists:gig_artists(...artists(id, name, spotifyId:spotify_id, spotifyIsGuess:spotify_is_guess, chosenPage:artist_pages(spotifyId:spotify_id), youtubeUrl:youtube_url, instagramUrl:instagram_url))",
       )
       .order("night")
       .order("starts_at")

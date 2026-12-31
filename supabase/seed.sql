@@ -118,6 +118,15 @@ from (values
 join lineup.artists using (name)
 on conflict do nothing;
 
+insert into lineup.artist_pages (artist_id, spotify_id)
+select artists.id, page.spotify_id
+from (values
+  ('Pale Kestrel', '0000000000000000000009'),
+  ('Low Tide Committee', null)
+) as page (name, spotify_id)
+join lineup.artists using (name)
+on conflict do nothing;
+
 insert into lineup.gig_marks (gig_id, mark)
 select gigs.id, gig_mark.mark
 from (values

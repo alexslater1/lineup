@@ -271,6 +271,23 @@ describe("saveGigs", () => {
       { spotify_id: SPOTIFY_ID, spotify_is_guess: false },
     ]);
   });
+
+  it("leaves a chosen Spotify page alone", async () => {
+    const listed = gig("a", {
+      artists: [act("Pale Kites", { spotifyId: SPOTIFY_ID })],
+    });
+    const chosenId = "0000000000000000000002";
+    await saveAtHall(listed);
+    await asOwner(
+      `insert into lineup.artist_pages (artist_id, spotify_id)
+        select id, '${chosenId}' from lineup.artists`,
+    );
+    await saveAtHall(listed);
+    await db.exec("reset role");
+    expect(await query("select spotify_id from lineup.artist_pages")).toEqual([
+      { spotify_id: chosenId },
+    ]);
+  });
 });
 
 describe("saveVenues", () => {

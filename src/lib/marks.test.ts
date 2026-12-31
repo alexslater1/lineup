@@ -37,6 +37,7 @@ function gig(...artistIds: number[]): Gig {
       name: `Artist ${id}`,
       spotifyId: null,
       spotifyIsGuess: false,
+      chosenPage: null,
       youtubeUrl: null,
       instagramUrl: null,
     })),

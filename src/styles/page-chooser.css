@@ -1,0 +1,46 @@
+.artist-player .choose-page {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink-2);
+  text-decoration: underline;
+}
+
+.page-chooser {
+  display: flex;
+  flex-basis: 100%;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 4px 0 8px;
+}
+
+.page-chooser label {
+  display: grid;
+  flex-basis: 100%;
+  gap: 4px;
+  color: var(--ink-2);
+}
+
+/* 16px text, as anything smaller would make iPhones zoom in */
+.page-chooser input {
+  width: 100%;
+  min-width: 0;
+  height: 44px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px;
+}
+
+.page-chooser button {
+  padding: 0 12px;
+}
+
+.page-chooser button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}

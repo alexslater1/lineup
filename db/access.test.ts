@@ -35,6 +35,8 @@ beforeAll(async () => {
     insert into lineup.gig_artists (gig_id, artist_id, position)
       values (1, 1, 1);
     insert into lineup.artist_marks (artist_id, mark) values (1, 'tick');
+    insert into lineup.artist_pages (artist_id, spotify_id)
+      values (1, '0000000000000000000001');
     insert into lineup.gig_marks (gig_id, mark) values (1, 'going');
     create schema other_app;
     create table other_app.diary (entry text);
@@ -55,7 +57,14 @@ function runAs(person: Person, ...queries: string[]) {
   });
 }
 
-const TABLES = ["venues", "gigs", "artists", "gig_artists", "artist_marks"];
+const TABLES = [
+  "venues",
+  "gigs",
+  "artists",
+  "gig_artists",
+  "artist_marks",
+  "artist_pages",
+];
 const PRIVATE_TABLES = ["lineup.schema_migrations", "other_app.diary"];
 
 const ADD_MARK =
@@ -63,6 +72,12 @@ const ADD_MARK =
 const CHANGE_MARK = [
   "update lineup.artist_marks set mark = 'heard'",
   "delete from lineup.artist_marks",
+];
+const ADD_PAGE =
+  "insert into lineup.artist_pages (artist_id, spotify_id) values (2, null)";
+const CHANGE_PAGE = [
+  "update lineup.artist_pages set spotify_id = '0000000000000000000002'",
+  "delete from lineup.artist_pages",
 ];
 const MARK_GIG = [
   "insert into lineup.gig_marks (gig_id, mark) values (1, 'going') on conflict (gig_id) do update set mark = excluded.mark",
@@ -112,6 +127,8 @@ describe("a visitor", () => {
     "select lineup.is_marked(1)",
     "delete from lineup.gigs",
     SAVE_GIG,
+    ADD_PAGE,
+    ...CHANGE_PAGE,
     ...MARK_GIG,
   ])("can't run: %s", async (query) => {
     await expect(runAs(visitor, query)).rejects.toThrow("permission denied");
@@ -125,14 +142,14 @@ describe("a visitor", () => {
 });
 
 describe("an account without the owner mark", () => {
-  it("can't mark an artist", async () => {
-    await expect(runAs(otherAccount, ADD_MARK)).rejects.toThrow(
+  it.each([ADD_MARK, ADD_PAGE])("can't run: %s", async (query) => {
+    await expect(runAs(otherAccount, query)).rejects.toThrow(
       "row-level security",
     );
   });
 
   // Postgres hides the rows instead of refusing the query
-  it.each([...CHANGE_MARK, ...MARK_GIG.slice(1)])(
+  it.each([...CHANGE_MARK, ...CHANGE_PAGE, ...MARK_GIG.slice(1)])(
     "changes nothing with: %s",
     async (query) => {
       expect((await runAs(otherAccount, query)).affectedRows).toBe(0);
@@ -235,7 +252,7 @@ describe("a gig kept for its mark", () => {
 });
 
 describe("the owner", () => {
-  it.each([ADD_MARK, ...CHANGE_MARK, ...MARK_GIG])(
+  it.each([ADD_MARK, ...CHANGE_MARK, ADD_PAGE, ...CHANGE_PAGE, ...MARK_GIG])(
     "can run: %s",
     async (query) => {
       expect((await runAs(owner, query)).affectedRows).toBe(1);
@@ -264,6 +281,12 @@ describe("the owner", () => {
     "delete from lineup.gigs",
   ])("changes no collected gig with: %s", async (query) => {
     expect((await runAs(owner, query)).affectedRows).toBe(0);
+  });
+
+  it("can only choose a page by its Spotify ID", async () => {
+    await expect(
+      runAs(owner, "update lineup.artist_pages set spotify_id = 'not-an-id'"),
+    ).rejects.toThrow("artist_pages_spotify_id_check");
   });
 
   it.each(["artist_marks", "gig_marks"])(
@@ -368,6 +391,8 @@ describe("the daily job", () => {
     "select * from lineup.gig_marks",
     ADD_MARK,
     ...CHANGE_MARK,
+    ADD_PAGE,
+    ...CHANGE_PAGE,
     ...MARK_GIG,
     "delete from lineup.artists",
   ])("can't run: %s", async (query) => {

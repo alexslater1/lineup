@@ -13,11 +13,17 @@ export interface Venue {
   listed: boolean; // false once it's only kept for a marked gig
 }
 
+/** The owner's choice of Spotify page, with no ID if the artist isn't there. */
+export interface ChosenPage {
+  spotifyId: string | null;
+}
+
 export interface Artist {
   id: number;
   name: string;
   spotifyId: string | null;
   spotifyIsGuess: boolean; // matched by name alone
+  chosenPage: ChosenPage | null; // wins over spotifyId
   youtubeUrl: string | null;
   instagramUrl: string | null;
 }

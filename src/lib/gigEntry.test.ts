@@ -59,6 +59,7 @@ describe("artistsWhoLeft", () => {
       name,
       spotifyId: null,
       spotifyIsGuess: false,
+      chosenPage: null,
       youtubeUrl: null,
       instagramUrl: null,
     }));
@@ -89,6 +90,7 @@ describe("gigFormValues", () => {
         name,
         spotifyId: null,
         spotifyIsGuess: false,
+        chosenPage: null,
         youtubeUrl: null,
         instagramUrl: null,
       })),

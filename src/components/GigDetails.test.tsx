@@ -32,6 +32,7 @@ const GIG: Gig = {
       name: "Mara Quill",
       spotifyId: null,
       spotifyIsGuess: false,
+      chosenPage: null,
       youtubeUrl: null,
       instagramUrl: null,
     },
@@ -53,6 +54,7 @@ function render(
       editable={editable}
       onMark={async () => null}
       onMarkGig={async () => null}
+      onChoosePage={async () => null}
     />,
   );
 }
@@ -66,7 +68,7 @@ describe("GigDetails", () => {
 
   it("gives the owner a button for each mark, with theirs pressed", () => {
     const html = render(true, "cross");
-    expect(html.match(/<button/g)).toHaveLength(5);
+    expect(html.match(/aria-pressed/g)).toHaveLength(5);
     expect(html).toMatch(/aria-pressed="true"[^>]*>Cross</);
     expect(html.match(/aria-pressed="true"/g)).toHaveLength(1);
   });

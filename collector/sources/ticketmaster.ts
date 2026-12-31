@@ -1,8 +1,8 @@
 import { nightOf } from "../../src/lib/dates.ts";
 import type { Gig, GigArtist, GigStatus, LeftOut, Listings } from "../gig.ts";
 import { matchKey } from "../../src/lib/names.ts";
+import { spotifyIdIn } from "../../src/lib/spotify.ts";
 import { TRIBUTE, whyNotAGig } from "../notGigs.ts";
-import { spotifyIdIn } from "../spotify.ts";
 import { actsInTitle } from "../title.ts";
 
 const EVENTS_URL = "https://app.ticketmaster.com/discovery/v2/events.json";

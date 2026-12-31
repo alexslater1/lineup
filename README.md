@@ -12,6 +12,8 @@ A job on GitHub saves the listings to a database every night, and the site reads
 
 The job also finds each artist's [Spotify](https://open.spotify.com/) page. It uses the link or track in the listing if there is one. Otherwise it searches once for the name, and uses the result only if exactly one artist in it has that name. Those are marked as guesses, because they could be someone else. It looks up 300 artists a night, those playing soonest first.
 
+When I'm logged in, I can put a wrong or missing page right from the open gig, by pasting a link to the artist on Spotify or saying they aren't there. That counts at every gig they play. The nightly job never changes it, and I can undo it to go back to what the job found.
+
 ## Marking artists
 
 I tick the artists I like, cross off the ones that aren't for me, and mark the rest as heard. A mark counts at every gig that artist plays. Pressing it again takes it off.
@@ -32,7 +34,7 @@ Some gigs aren't on Ticketmaster or DICE. When I'm logged in, "Add a gig" above 
 
 ## Log in
 
-Anyone can look through the gigs and see my artist marks. Only I can log in to change them or add gigs, with the link in the top bar, and there's no way to sign up. Logging out only affects the device it's done on.
+Anyone can look through the gigs and see my artist marks. Only I can log in to change them, add gigs or choose Spotify pages, with the link in the top bar, and there's no way to sign up. Logging out only affects the device it's done on.
 
 ## Run it yourself
 
@@ -72,7 +74,7 @@ The site's login is `owner@example.com` and the daily job's is `lineup_job`, bot
 
 `npm run save:local` fills it with real gigs instead, and removes the made-up ones that aren't marked. `npm run db:seed` adds those again. Gigs you've added by hand stay.
 
-The tables are in `db/migrations/`. Anyone can read the listings and artist marks. Only an account marked as the owner can mark artists or gigs and add gigs by hand. Only the daily job can change the listings it collects. It can't read or change the marks, or change a gig added by hand. `db/access.test.ts` checks this with `npm test`, which doesn't need Docker.
+The tables are in `db/migrations/`. Anyone can read the listings, artist marks and chosen Spotify pages. Only an account marked as the owner can mark artists or gigs, choose pages and add gigs by hand. Only the daily job can change the listings it collects. It can't read or change the marks or chosen pages, or change a gig added by hand. `db/access.test.ts` checks this with `npm test`, which doesn't need Docker.
 
 ## The nightly job
 
