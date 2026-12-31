@@ -25,6 +25,8 @@ export interface Artist {
 export interface Gig {
   id: number;
   venueId: string;
+  source: string; // BY_HAND in gigEntry.ts for one added by hand
+  sourceId: string;
   night: string; // "YYYY-MM-DD"
   startsAt: string | null; // null when only the date is known
   title: string;
@@ -33,7 +35,7 @@ export interface Gig {
   priceTo: number | null;
   status: "scheduled" | "rescheduled" | "postponed" | "cancelled";
   movedFrom: string | null;
-  ticketUrl: string;
+  ticketUrl: string | null; // only missing from gigs added by hand
   listed: boolean; // false once it has gone from its source, or has passed
   artists: Artist[]; // headliner first
 }
@@ -54,13 +56,19 @@ export function gigsByVenue(
   last: string,
 ): VenueWeek[] {
   const shown = gigs.filter(({ night }) => night >= first && night <= last);
-  return venues
-    .toSorted((a, b) => sortName(a).localeCompare(sortName(b), "en"))
+  return venuesByName(venues)
     .map((venue) => ({
       venue,
       gigs: shown.filter(({ venueId }) => venueId === venue.id),
     }))
     .filter(({ venue, gigs }) => venue.listed || gigs.length > 0);
+}
+
+/** Venues in name order, ignoring a "The" at the start. */
+export function venuesByName(venues: Venue[]): Venue[] {
+  return venues.toSorted((a, b) =>
+    sortName(a).localeCompare(sortName(b), "en"),
+  );
 }
 
 function sortName({ name }: Venue): string {

@@ -29,11 +29,14 @@
   opacity: 0.5;
 }
 
-.pending-link {
+.owner-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
   margin: 0 0 12px;
 }
 
-.pending-link a {
+.owner-links a {
   color: var(--accent-text);
 }
 

@@ -1,5 +1,5 @@
 import type { Gig } from "./gig.ts";
-import { matchKey } from "./names.ts";
+import { matchKey } from "../src/lib/names.ts";
 import type { ArtistPage } from "./spotify.ts";
 import type { Venue } from "./venues.ts";
 
@@ -11,7 +11,8 @@ export type Query = (
 
 /**
  * Matches the saved venues to the list. One taken off it goes, with its gigs,
- * unless one of those is marked. Needs to run in a transaction.
+ * unless one of those is marked or was added by hand. Needs to run in a
+ * transaction.
  */
 export async function saveVenues(query: Query, venues: Venue[]): Promise<void> {
   const ids = JSON.stringify(venues.map(({ id }) => id));
@@ -43,7 +44,10 @@ export async function saveVenues(query: Query, venues: Venue[]): Promise<void> {
   );
 }
 
-/** Removes gigs that are no longer listed. The database keeps any marked ones. */
+/**
+ * Removes gigs that are no longer listed. The database keeps any marked ones,
+ * and never lets the job change those added by hand.
+ */
 async function removeUnlistedGigs(query: Query): Promise<void> {
   // Waits for a mark being saved right now, which would make the delete fail
   await query("select id from lineup.gigs where not listed for update");
@@ -74,8 +78,8 @@ export async function claimDailyRead(
 /**
  * Replaces a venue's gigs with what its source lists now. A gig listed before
  * stays the same row. Any no longer listed are removed, or kept as they were if
- * they're marked. Needs to run in a transaction, so visitors never see a venue
- * half saved.
+ * they're marked. Those added by hand are left alone. Needs to run in a
+ * transaction, so visitors never see a venue half saved.
  */
 export async function saveGigs(
   query: Query,

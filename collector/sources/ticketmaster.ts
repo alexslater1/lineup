@@ -1,6 +1,6 @@
 import { nightOf } from "../../src/lib/dates.ts";
 import type { Gig, GigArtist, GigStatus, LeftOut, Listings } from "../gig.ts";
-import { matchKey } from "../names.ts";
+import { matchKey } from "../../src/lib/names.ts";
 import { TRIBUTE, whyNotAGig } from "../notGigs.ts";
 import { spotifyIdIn } from "../spotify.ts";
 import { actsInTitle } from "../title.ts";

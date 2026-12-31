@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { GigDetails } from "../components/GigDetails.tsx";
+import { GigForm } from "../components/GigForm.tsx";
 import { LoadError } from "../components/LoadError.tsx";
 import { PendingGigs } from "../components/PendingGigs.tsx";
 import { SidePanel } from "../components/SidePanel.tsx";
@@ -16,6 +17,7 @@ import {
   weekNights,
   weekText,
 } from "../lib/dates.ts";
+import { BY_HAND, type GigEntry } from "../lib/gigEntry.ts";
 import { gigsByVenue } from "../lib/gigs.ts";
 import {
   currentMarks,
@@ -29,7 +31,7 @@ import {
   type Marks,
   type Status,
 } from "../lib/marks.ts";
-import { pendingHash, weekHash } from "../lib/route.ts";
+import { addHash, gigHash, pendingHash, weekHash } from "../lib/route.ts";
 import "../styles/calendar.css";
 
 interface CalendarProps {
@@ -37,6 +39,8 @@ interface CalendarProps {
   gigId: number | null;
   /** Whether to open the list of pending gigs, if the owner is logged in. */
   pendingOpen: boolean;
+  /** Whether to open the form for adding a gig, if the owner is logged in. */
+  adding: boolean;
   /**
    * Whether artists and gigs can be marked, which only the owner can do. Give
    * the calendar a new key when this changes, as the owner sees more gigs.
@@ -52,9 +56,10 @@ export function Calendar({
   week,
   gigId,
   pendingOpen,
+  adding,
   editable,
 }: CalendarProps) {
-  const { listings, failed, retry } = useListings();
+  const { listings, failed, load: loadListings, retry } = useListings();
   const {
     marks: savedMarks,
     failed: marksFailed,
@@ -82,6 +87,17 @@ export function Calendar({
       : [];
   // Replaced, so Back doesn't open the panel again
   const closePanel = () => window.location.replace(weekHash(monday));
+
+  /** Shows a gig that was just saved, in its own week. */
+  async function showSaved(id: number, { night }: GigEntry) {
+    await loadListings();
+    window.location.replace(gigHash({ id, night }));
+  }
+
+  function leaveDeleted() {
+    closePanel();
+    loadListings();
+  }
 
   return (
     <>
@@ -119,13 +135,16 @@ export function Calendar({
       )}
       {listings && marks && gigMarks ? (
         <>
-          {pending.length > 0 && (
-            <p className="pending-link">
-              <a href={pendingHash(monday)}>
-                {pending.length === 1
-                  ? "1 past gig is waiting for the diary"
-                  : `${pending.length} past gigs are waiting for the diary`}
-              </a>
+          {editable && (
+            <p className="owner-links">
+              <a href={addHash(monday)}>Add a gig</a>
+              {pending.length > 0 && (
+                <a href={pendingHash(monday)}>
+                  {pending.length === 1
+                    ? "1 past gig is waiting for the diary"
+                    : `${pending.length} past gigs are waiting for the diary`}
+                </a>
+              )}
             </p>
           )}
           <Week
@@ -146,8 +165,19 @@ export function Calendar({
               editable={editable}
               onMark={changeMark}
               onMarkGig={(mark) => changeGigMark(gigId, mark)}
+              onSaved={showSaved}
+              onDeleted={leaveDeleted}
               onClose={closePanel}
             />
+          )}
+          {adding && editable && (
+            <SidePanel label="Add a gig" onClose={closePanel}>
+              <GigForm
+                gig={null}
+                venues={listings.venues}
+                onSaved={showSaved}
+              />
+            </SidePanel>
           )}
           {pendingOpen && editable && (
             <SidePanel label="Waiting for the diary" onClose={closePanel}>
@@ -181,6 +211,8 @@ interface OpenGigProps {
   editable: boolean;
   onMark(artistId: number, mark: Mark | null): Promise<string | null>;
   onMarkGig(mark: GigMark | null): Promise<string | null>;
+  onSaved(id: number, entry: GigEntry): Promise<void>;
+  onDeleted(): void;
   onClose(): void;
 }
 
@@ -192,13 +224,26 @@ function OpenGig({
   editable,
   onMark,
   onMarkGig,
+  onSaved,
+  onDeleted,
   onClose,
 }: OpenGigProps) {
+  const [editing, setEditing] = useState(false);
   const gig = listings.gigs.find(({ id }) => id === gigId);
   const venue = listings.venues.find(({ id }) => id === gig?.venueId);
   return (
     <SidePanel label={gig?.title ?? "Gig"} onClose={onClose}>
-      {gig && venue ? (
+      {gig && editing ? (
+        <GigForm
+          gig={gig}
+          venues={listings.venues}
+          onSaved={async (id, entry) => {
+            await onSaved(id, entry);
+            setEditing(false);
+          }}
+          onDeleted={onDeleted}
+        />
+      ) : gig && venue ? (
         <GigDetails
           gig={gig}
           venue={venue}
@@ -207,6 +252,11 @@ function OpenGig({
           editable={editable}
           onMark={onMark}
           onMarkGig={onMarkGig}
+          onEdit={
+            editable && gig.source === BY_HAND
+              ? () => setEditing(true)
+              : undefined
+          }
         />
       ) : (
         <p>This gig isn't listed any more.</p>

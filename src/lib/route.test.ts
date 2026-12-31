@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
+  addHash,
   gigHash,
+  parseAdding,
   parseGig,
   parsePending,
   parseWeek,
@@ -51,5 +53,19 @@ describe("parsePending", () => {
   it("isn't mistaken for a week or a gig", () => {
     expect(parsePending(weekHash("2027-03-01"))).toBe(false);
     expect(parsePending(gigHash({ id: 42, night: "2027-03-04" }))).toBe(false);
+  });
+});
+
+describe("parseAdding", () => {
+  it("knows the link for adding a gig, which keeps its week", () => {
+    const hash = addHash("2027-03-01");
+    expect(parseAdding(hash)).toBe(true);
+    expect(parseWeek(hash)).toBe("2027-03-01");
+    expect(parsePending(hash)).toBe(false);
+  });
+
+  it("isn't mistaken for a week or the pending gigs", () => {
+    expect(parseAdding(weekHash("2027-03-01"))).toBe(false);
+    expect(parseAdding(pendingHash("2027-03-01"))).toBe(false);
   });
 });

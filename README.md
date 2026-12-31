@@ -26,9 +26,13 @@ I can also mark a gig as interested or going. The week shows which ones are mark
 
 These marks are private. The nightly job removes a gig once it has passed or is no longer listed, but the database keeps it if it's marked. Visitors can't see a kept gig or its line-up, as it being there would show that it's marked. An interested gig leaves the calendar once its night is over. One marked going is kept in a list of past gigs waiting for the diary, linked from the top of the week, until I can confirm I went. A marked gig that disappears from its source before its night says that it's no longer listed.
 
+## Adding gigs
+
+Some gigs aren't on Ticketmaster or DICE. When I'm logged in, "Add a gig" above the week takes a venue, date and artists, with the time, price and ticket link if they're known. Everyone can see these gigs. I can edit or delete them from the open gig, and the nightly job leaves them alone. If a source lists the same gig later, it shows twice.
+
 ## Log in
 
-Anyone can look through the gigs and see my artist marks. Only I can log in and change them, with the link in the top bar, and there's no way to sign up. Logging out only affects the device it's done on.
+Anyone can look through the gigs and see my artist marks. Only I can log in to change them or add gigs, with the link in the top bar, and there's no way to sign up. Logging out only affects the device it's done on.
 
 ## Run it yourself
 
@@ -66,9 +70,9 @@ npx supabase stop     # when you're done
 
 The site's login is `owner@example.com` and the daily job's is `lineup_job`, both with the password `password`. They only exist in the local database.
 
-`npm run save:local` fills it with real gigs instead, and removes the made-up ones that aren't marked. `npm run db:seed` adds those again.
+`npm run save:local` fills it with real gigs instead, and removes the made-up ones that aren't marked. `npm run db:seed` adds those again. Gigs you've added by hand stay.
 
-The tables are in `db/migrations/`. Anyone can read the listings and artist marks. Only an account marked as the owner can mark artists or gigs, and only the daily job can change the listings. It can't read or change the marks. `db/access.test.ts` checks this with `npm test`, which doesn't need Docker.
+The tables are in `db/migrations/`. Anyone can read the listings and artist marks. Only an account marked as the owner can mark artists or gigs and add gigs by hand. Only the daily job can change the listings it collects. It can't read or change the marks, or change a gig added by hand. `db/access.test.ts` checks this with `npm test`, which doesn't need Docker.
 
 ## The nightly job
 

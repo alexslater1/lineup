@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { TopBar } from "./components/TopBar.tsx";
 import { useHash } from "./components/useHash.ts";
 import { useOwner } from "./data/useOwner.ts";
-import { parseGig, parsePending, parseWeek } from "./lib/route.ts";
+import { parseAdding, parseGig, parsePending, parseWeek } from "./lib/route.ts";
 import { Calendar } from "./pages/Calendar.tsx";
 import { Login } from "./pages/Login.tsx";
 
@@ -31,13 +31,15 @@ export default function App() {
             week={parseWeek(hash)}
             gigId={parseGig(hash)}
             pendingOpen={parsePending(hash)}
+            adding={parseAdding(hash)}
             editable={owner}
           />
         )}
       </main>
       <footer>
-        Listings come from Ticketmaster and DICE, and are updated every night.
-        This site doesn't collect anything about visitors.
+        Listings come from Ticketmaster and DICE, and are updated every night. A
+        few are added by hand. This site doesn't collect anything about
+        visitors.
       </footer>
     </>
   );

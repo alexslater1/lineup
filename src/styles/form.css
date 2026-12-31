@@ -4,6 +4,13 @@
   max-width: 360px;
 }
 
+.form h2 {
+  margin: 4px 0 0;
+  font-size: 22px;
+  line-height: 1.25;
+  font-weight: 650;
+}
+
 .form label {
   display: grid;
   gap: 4px;
@@ -11,8 +18,11 @@
 }
 
 /* 16px text, as anything smaller would make iPhones zoom in */
-.form input {
+.form input,
+.form select,
+.form textarea {
   width: 100%;
+  min-width: 0;
   height: 44px;
   padding: 0 10px;
   border: 1px solid var(--border);
@@ -21,6 +31,12 @@
   color: var(--ink);
   font: inherit;
   font-size: 16px;
+}
+
+.form textarea {
+  height: auto;
+  padding: 10px;
+  resize: vertical;
 }
 
 .form [role="alert"] {
@@ -39,6 +55,12 @@
   font: inherit;
   font-weight: 600;
   cursor: pointer;
+}
+
+.form .delete {
+  border-color: var(--border);
+  color: var(--ink);
+  font-weight: 400;
 }
 
 .form button:disabled {

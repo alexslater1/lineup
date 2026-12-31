@@ -76,6 +76,17 @@ const markGig = (sourceId: string) =>
       select id, 'going' from lineup.gigs where source_id = '${sourceId}'`,
   );
 
+const addByHand = (sourceId: string, venueId: string, night = "2027-03-05") =>
+  asOwner(
+    `select lineup.save_gig('${JSON.stringify({
+      sourceId,
+      venueId,
+      night,
+      title: "Zoe Lark",
+      artists: [{ name: "Zoe Lark", matchName: "zoelark" }],
+    })}')`,
+  );
+
 const savedGigs = () =>
   query(
     `select id, venue_id, source_id, night::text, moved_from::text, listed
@@ -174,6 +185,19 @@ describe("saveGigs", () => {
     await asOwner("delete from lineup.gig_marks");
     await saveAtHall();
     expect(await savedGigs()).toEqual([]);
+  });
+
+  it("leaves gigs added by hand alone, past ones included", async () => {
+    await addByHand("x", HALL.id);
+    await addByHand("y", HALL.id, "2026-03-05");
+    const before = await savedGigs();
+    await saveAtHall(gig("a"));
+    await saveAtHall();
+    expect(await savedGigs()).toEqual(before);
+    expect(await savedBills()).toEqual([
+      { source_id: "x", bill: "Zoe Lark" },
+      { source_id: "y", bill: "Zoe Lark" },
+    ]);
   });
 
   it("follows a changed line-up", async () => {
@@ -278,6 +302,18 @@ describe("saveVenues", () => {
     expect(await savedBills()).toEqual([
       { source_id: "a", bill: "Pale Kites" },
     ]);
+  });
+
+  it("keeps a venue taken off the list for a gig added by hand", async () => {
+    await saveGigs(query, ATTIC.id, "dice", [gig("a")]);
+    await addByHand("x", ATTIC.id);
+    await saveVenues(query, [HALL]);
+    expect(await savedVenues()).toEqual([
+      { id: "attic", listed: false },
+      { id: "hall", listed: true },
+    ]);
+    expect(await savedGigs()).toMatchObject([{ source_id: "x", listed: true }]);
+    expect(await savedBills()).toEqual([{ source_id: "x", bill: "Zoe Lark" }]);
   });
 
   it("lists the venue again if it's put back", async () => {

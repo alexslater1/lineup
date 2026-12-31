@@ -42,14 +42,18 @@ export function GigSummary({ gig, mark, crossedOff }: GigSummaryProps) {
         </span>
       )}
       <span>{[time, gig.genre].filter(Boolean).join(" · ")}</span>
-      <a
-        className="tickets"
-        href={gig.ticketUrl}
-        target="_blank"
-        rel="noreferrer"
-      >
-        {priceText(gig) ?? "See tickets"}
-      </a>
+      {gig.ticketUrl ? (
+        <a
+          className="tickets"
+          href={gig.ticketUrl}
+          target="_blank"
+          rel="noreferrer"
+        >
+          {priceText(gig) ?? "See tickets"}
+        </a>
+      ) : (
+        <span>{priceText(gig) ?? "No price listed"}</span>
+      )}
     </div>
   );
 }

@@ -36,6 +36,8 @@ interface GigDetailsProps {
   editable: boolean;
   onMark(artistId: number, mark: Mark | null): Promise<string | null>;
   onMarkGig(mark: GigMark | null): Promise<string | null>;
+  /** Only given for a gig that can be edited. */
+  onEdit?(): void;
 }
 
 /** Everything known about a gig, and its artists to listen to and mark. */
@@ -47,6 +49,7 @@ export function GigDetails({
   editable,
   onMark,
   onMarkGig,
+  onEdit,
 }: GigDetailsProps) {
   // One player at a time, so two artists can't play over each other
   const [playing, setPlaying] = useState<number | null>(null);
@@ -69,14 +72,21 @@ export function GigDetails({
         <dt>Price</dt>
         <dd>{priceText(gig) ?? "Not listed"}</dd>
       </dl>
-      <a
-        className="tickets"
-        href={gig.ticketUrl}
-        target="_blank"
-        rel="noreferrer"
-      >
-        See tickets
-      </a>
+      {gig.ticketUrl && (
+        <a
+          className="action"
+          href={gig.ticketUrl}
+          target="_blank"
+          rel="noreferrer"
+        >
+          See tickets
+        </a>
+      )}
+      {onEdit && (
+        <button className="action" type="button" onClick={onEdit}>
+          Edit gig
+        </button>
+      )}
       {editable && (
         <MarkButtons
           label="Mark this gig"

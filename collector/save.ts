@@ -3,7 +3,7 @@
 // one read a day and each database keeps its own count.
 import postgres from "postgres";
 import type { Gig, Listings } from "./gig.ts";
-import { matchKey } from "./names.ts";
+import { matchKey } from "../src/lib/names.ts";
 import * as dice from "./sources/dice.ts";
 import * as ticketmaster from "./sources/ticketmaster.ts";
 import { findArtist, logIn } from "./spotify.ts";

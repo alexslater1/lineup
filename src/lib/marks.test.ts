@@ -20,6 +20,8 @@ function gig(...artistIds: number[]): Gig {
   return {
     id: 1,
     venueId: "foundry",
+    source: "dice",
+    sourceId: "a1",
     night: "2027-03-01",
     startsAt: null,
     title: "Mara Quill",

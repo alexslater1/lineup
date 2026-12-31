@@ -14,6 +14,8 @@ const VENUE: Venue = {
 const GIG: Gig = {
   id: 1,
   venueId: "foundry",
+  source: "dice",
+  sourceId: "a1",
   night: "2027-03-01",
   startsAt: null,
   title: "Mara Quill",
@@ -36,10 +38,15 @@ const GIG: Gig = {
   ],
 };
 
-function render(editable: boolean, mark: Mark, gigMark: GigMark | null = null) {
+function render(
+  editable: boolean,
+  mark: Mark,
+  gigMark: GigMark | null = null,
+  gig = GIG,
+) {
   return renderToString(
     <GigDetails
-      gig={GIG}
+      gig={gig}
       venue={VENUE}
       marks={new Map([[7, mark]])}
       gigMark={gigMark}
@@ -62,6 +69,13 @@ describe("GigDetails", () => {
     expect(html.match(/<button/g)).toHaveLength(5);
     expect(html).toMatch(/aria-pressed="true"[^>]*>Cross</);
     expect(html.match(/aria-pressed="true"/g)).toHaveLength(1);
+  });
+
+  it("has no ticket link for a gig without one", () => {
+    expect(render(false, "heard")).toContain("See tickets");
+    expect(
+      render(false, "heard", null, { ...GIG, ticketUrl: null }),
+    ).not.toContain("See tickets");
   });
 
   it("presses the owner's mark for the gig", () => {

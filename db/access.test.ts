@@ -69,6 +69,20 @@ const MARK_GIG = [
   "update lineup.gig_marks set mark = 'interested'",
   "delete from lineup.gig_marks",
 ];
+const SAVE_GIG = `select lineup.save_gig('${JSON.stringify({
+  sourceId: "b1",
+  venueId: "boiler-room",
+  night: "2027-07-09",
+  startsAt: "2027-07-09T19:30",
+  title: "Ines Calder, Mara Quill",
+  price: 1250,
+  ticketUrl: null,
+  artists: [
+    { name: "Ines Calder", matchName: "inescalder" },
+    { name: "MARA QUILL", matchName: "maraquill" },
+    { name: "Ines Calder", matchName: "inescalder" },
+  ],
+})}')`;
 const CHANGE_LISTINGS = [
   "insert into lineup.venues (id, name, listings_url) values ('attic', 'The Attic', 'https://example.com')",
   "update lineup.venues set last_read_at = now()",
@@ -97,6 +111,7 @@ describe("a visitor", () => {
     "select * from lineup.gig_marks",
     "select lineup.is_marked(1)",
     "delete from lineup.gigs",
+    SAVE_GIG,
     ...MARK_GIG,
   ])("can't run: %s", async (query) => {
     await expect(runAs(visitor, query)).rejects.toThrow("permission denied");
@@ -123,6 +138,31 @@ describe("an account without the owner mark", () => {
       expect((await runAs(otherAccount, query)).affectedRows).toBe(0);
     },
   );
+
+  it.each([
+    SAVE_GIG,
+    "insert into lineup.artists (name, match_name) values ('Ines Calder', 'inescalder')",
+  ])("can't run: %s", async (query) => {
+    await expect(runAs(otherAccount, query)).rejects.toThrow(
+      "row-level security",
+    );
+  });
+
+  it("can't change or delete a gig added by hand", async () => {
+    for (const change of [
+      "update lineup.gigs set night = '2027-07-10'",
+      "delete from lineup.gigs",
+      "delete from lineup.gig_artists",
+    ]) {
+      const { affectedRows } = await runAs(
+        owner,
+        SAVE_GIG,
+        `select set_config('request.jwt.claims', '${JSON.stringify(otherAccount.claims)}', true)`,
+        change,
+      );
+      expect(affectedRows).toBe(0);
+    }
+  });
 
   it("can't mark a gig, or see which are marked", async () => {
     await expect(runAs(otherAccount, MARK_GIG[0])).rejects.toThrow(
@@ -202,12 +242,29 @@ describe("the owner", () => {
     },
   );
 
-  it.each([...CHANGE_LISTINGS, "delete from lineup.gigs"])(
-    "can't run: %s",
-    async (query) => {
-      await expect(runAs(owner, query)).rejects.toThrow("permission denied");
-    },
-  );
+  it.each([
+    "insert into lineup.venues (id, name, listings_url) values ('attic', 'The Attic', 'https://example.com')",
+    "update lineup.venues set last_read_at = now()",
+    "update lineup.artists set spotify_checked_at = now() where id = 1",
+    "delete from lineup.artists",
+  ])("can't run: %s", async (query) => {
+    await expect(runAs(owner, query)).rejects.toThrow("permission denied");
+  });
+
+  it.each([
+    "insert into lineup.gigs (venue_id, source, source_id, night, title) values ('boiler-room', 'dice', 'a2', '2027-03-06', 'Static Orchard')",
+    "insert into lineup.gig_artists (gig_id, artist_id, position) values (1, 2, 2)",
+  ])("can't add to the collected gigs with: %s", async (query) => {
+    await expect(runAs(owner, query)).rejects.toThrow("row-level security");
+  });
+
+  it.each([
+    "update lineup.gigs set night = '2027-03-07'",
+    "delete from lineup.gig_artists",
+    "delete from lineup.gigs",
+  ])("changes no collected gig with: %s", async (query) => {
+    expect((await runAs(owner, query)).affectedRows).toBe(0);
+  });
 
   it.each(["artist_marks", "gig_marks"])(
     "can't use a mark %s doesn't have",
@@ -217,6 +274,71 @@ describe("the owner", () => {
       ).rejects.toThrow(`${table}_mark_check`);
     },
   );
+});
+
+describe("a gig added by hand", () => {
+  const READ_GIGS = `select source_id, starts_at, price_from, price_to,
+      (select string_agg(name, ', ' order by position)
+        from lineup.gig_artists join lineup.artists on artists.id = artist_id
+        where gig_id = gigs.id) as bill
+    from lineup.gigs where source = 'by-hand'`;
+
+  it("is saved in London time, with artists already known kept as they were", async () => {
+    const { rows } = await runAs(owner, SAVE_GIG, READ_GIGS);
+    expect(rows).toEqual([
+      {
+        source_id: "b1",
+        starts_at: new Date("2027-07-09T18:30:00Z"),
+        price_from: 1250,
+        price_to: 1250,
+        bill: "Ines Calder, Mara Quill",
+      },
+    ]);
+  });
+
+  it("is updated when it's saved again, with the new line-up order", async () => {
+    const changed = SAVE_GIG.replace("2027-07-09T19:30", "2027-07-09T20:00")
+      .replace("Ines Calder", "Static Orchard")
+      .replace("inescalder", "staticorchard");
+    const { rows } = await runAs(owner, SAVE_GIG, changed, READ_GIGS);
+    expect(rows).toMatchObject([
+      {
+        starts_at: new Date("2027-07-09T19:00:00Z"),
+        bill: "Static Orchard, Mara Quill, Ines Calder",
+      },
+    ]);
+  });
+
+  it("lets the owner take an artist off the bill", async () => {
+    const { rows } = await runAs(
+      owner,
+      SAVE_GIG,
+      `delete from lineup.gig_artists where artist_id = 1
+        and gig_id in (select id from lineup.gigs where source = 'by-hand')`,
+      READ_GIGS,
+    );
+    expect(rows).toMatchObject([{ bill: "Ines Calder" }]);
+  });
+
+  const MARK_IT = `insert into lineup.gig_marks (gig_id, mark)
+    select id, 'going' from lineup.gigs where source = 'by-hand'`;
+  const DELETE_IT = "delete from lineup.gigs where source = 'by-hand'";
+
+  it("can be deleted by the owner, with its line-up", async () => {
+    const { rows } = await runAs(
+      owner,
+      SAVE_GIG,
+      DELETE_IT,
+      "select gig_id from lineup.gig_artists",
+    );
+    expect(rows).toEqual([{ gig_id: 1 }]);
+  });
+
+  it("can't be deleted while it's marked", async () => {
+    await expect(runAs(owner, SAVE_GIG, MARK_IT, DELETE_IT)).rejects.toThrow(
+      "gig_marks_gig_id_fkey",
+    );
+  });
 });
 
 describe("the daily job", () => {

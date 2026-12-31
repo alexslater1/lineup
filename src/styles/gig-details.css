@@ -35,14 +35,17 @@
   color: var(--accent-text);
 }
 
-.gig-details .tickets {
+.gig-details .action {
   display: inline-block;
+  margin-right: 8px;
   padding: 10px 16px;
   border: 1px solid var(--border);
   border-radius: 8px;
   background: var(--surface);
   color: var(--ink);
+  font: inherit;
   text-decoration: none;
+  cursor: pointer;
 }
 
 .gig-details > .mark-buttons {

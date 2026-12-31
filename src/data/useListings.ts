@@ -15,7 +15,10 @@ export function useListings() {
   const load = useCallback(
     () =>
       Promise.all([loadVenues(), loadGigs()]).then(
-        ([venues, gigs]) => setListings({ venues, gigs }),
+        ([venues, gigs]) => {
+          setListings({ venues, gigs });
+          setFailed(false);
+        },
         (error) => {
           console.error(error);
           setFailed(true);
@@ -34,5 +37,5 @@ export function useListings() {
     load();
   }
 
-  return { listings, failed, retry };
+  return { listings, failed, load, retry };
 }

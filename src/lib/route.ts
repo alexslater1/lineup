@@ -28,6 +28,16 @@ export function pendingHash(monday: string): string {
   return `${weekHash(monday)}/pending`;
 }
 
+/** Whether an address's hash has the form for adding a gig open. */
+export function parseAdding(hash: string): boolean {
+  return /^#\/week\/[\d-]+\/add$/.test(hash);
+}
+
+/** The hash for adding a gig, open over the week starting on `monday`. */
+export function addHash(monday: string): string {
+  return `${weekHash(monday)}/add`;
+}
+
 /** The hash for a gig, open over the week it's in. */
 export function gigHash({ id, night }: { id: number; night: string }): string {
   return `${weekHash(mondayOf(night))}/gig/${id}`;
