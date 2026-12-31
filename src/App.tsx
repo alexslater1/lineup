@@ -1,15 +1,30 @@
+import { useEffect } from "react";
 import { TopBar } from "./components/TopBar.tsx";
 import { useHash } from "./components/useHash.ts";
+import { useOwner } from "./data/useOwner.ts";
 import { parseGig, parseWeek } from "./lib/route.ts";
 import { Calendar } from "./pages/Calendar.tsx";
+import { Login } from "./pages/Login.tsx";
 
 export default function App() {
   const hash = useHash();
+  const owner = useOwner();
+  const onLogin = hash === "#/login";
+
+  useEffect(() => {
+    // Replaced, so the back button doesn't return to the login screen
+    if (owner && onLogin) window.location.replace("#");
+  }, [owner, onLogin]);
+
   return (
     <>
-      <TopBar />
+      <TopBar owner={owner} />
       <main>
-        <Calendar week={parseWeek(hash)} gigId={parseGig(hash)} />
+        {onLogin && !owner ? (
+          <Login reason="Only the owner of this site can mark artists." />
+        ) : (
+          <Calendar week={parseWeek(hash)} gigId={parseGig(hash)} />
+        )}
       </main>
       <footer>
         Listings come from Ticketmaster and DICE, and are updated every night.

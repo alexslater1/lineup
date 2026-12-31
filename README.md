@@ -12,6 +12,10 @@ A job on GitHub saves the listings to a database every night, and the site reads
 
 The job also finds each artist's [Spotify](https://open.spotify.com/) page. It uses the link or track in the listing if there is one. Otherwise it searches once for the name, and uses the result only if exactly one artist in it has that name. Those are marked as guesses, because they could be someone else. It looks up 300 artists a night, those playing soonest first.
 
+## Log in
+
+Anyone can look through the gigs. Only I can log in, with the link in the top bar, and there's no way to sign up. Logging out only affects the device it's done on.
+
 ## Run it yourself
 
 It needs [Node.js](https://nodejs.org/) 24, the version in `.nvmrc`.
