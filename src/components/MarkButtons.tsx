@@ -1,26 +1,26 @@
 import { useState } from "react";
-import type { Mark } from "../lib/marks.ts";
 import "../styles/mark-buttons.css";
 
-const CHOICES: { mark: Mark; label: string }[] = [
-  { mark: "tick", label: "Tick" },
-  { mark: "cross", label: "Cross" },
-  { mark: "heard", label: "Heard" },
-];
-
-interface MarkButtonsProps {
-  artistName: string;
-  mark: Mark | null;
+interface MarkButtonsProps<M> {
+  /** What the buttons are for, for screen readers. */
+  label: string;
+  choices: { mark: M; text: string }[];
+  mark: M | null;
   /** Saves the new mark, or returns a message saying why it couldn't. */
-  onChange(mark: Mark | null): Promise<string | null>;
+  onChange(mark: M | null): Promise<string | null>;
 }
 
-/** The owner's marks for an artist. Pressing the chosen one takes it off. */
-export function MarkButtons({ artistName, mark, onChange }: MarkButtonsProps) {
+/** The owner's marks to choose from. Pressing the chosen one takes it off. */
+export function MarkButtons<M extends string>({
+  label,
+  choices,
+  mark,
+  onChange,
+}: MarkButtonsProps<M>) {
   const [problem, setProblem] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
-  async function change(next: Mark | null) {
+  async function change(next: M | null) {
     setSaving(true);
     setProblem(null);
     setProblem(await onChange(next));
@@ -28,12 +28,8 @@ export function MarkButtons({ artistName, mark, onChange }: MarkButtonsProps) {
   }
 
   return (
-    <div
-      className="mark-buttons"
-      role="group"
-      aria-label={`Mark ${artistName}`}
-    >
-      {CHOICES.map((choice) => (
+    <div className="mark-buttons" role="group" aria-label={label}>
+      {choices.map((choice) => (
         <button
           key={choice.mark}
           type="button"
@@ -41,7 +37,7 @@ export function MarkButtons({ artistName, mark, onChange }: MarkButtonsProps) {
           disabled={saving}
           onClick={() => change(choice.mark === mark ? null : choice.mark)}
         >
-          {choice.label}
+          {choice.text}
         </button>
       ))}
       {problem && <p role="alert">{problem}</p>}

@@ -1,6 +1,6 @@
 import { shortDate, weekNights } from "../lib/dates.ts";
 import type { VenueWeek } from "../lib/gigs.ts";
-import { isCrossedOff, type Marks } from "../lib/marks.ts";
+import { isCrossedOff, type GigMarks, type Marks } from "../lib/marks.ts";
 import "../styles/week-grid.css";
 import { GigSummary } from "./GigSummary.tsx";
 
@@ -10,10 +10,17 @@ interface WeekGridProps {
   tonight: string;
   rows: VenueWeek[];
   marks: Marks;
+  gigMarks: GigMarks;
 }
 
 /** A row per venue and a column per night. */
-export function WeekGrid({ monday, tonight, rows, marks }: WeekGridProps) {
+export function WeekGrid({
+  monday,
+  tonight,
+  rows,
+  marks,
+  gigMarks,
+}: WeekGridProps) {
   const nights = weekNights(monday);
   return (
     <div className="week-grid">
@@ -48,7 +55,8 @@ export function WeekGrid({ monday, tonight, rows, marks }: WeekGridProps) {
                       <GigSummary
                         key={gig.id}
                         gig={gig}
-                        crossedOff={isCrossedOff(gig, marks)}
+                        mark={gigMarks.get(gig.id) ?? null}
+                        crossedOff={isCrossedOff(gig, marks, gigMarks)}
                       />
                     ))}
                 </td>

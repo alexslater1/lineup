@@ -13,6 +13,9 @@ import {
   currentMarks,
   hasUnjudged,
   isCrossedOff,
+  isCurrent,
+  type GigMark,
+  type GigMarks,
   type Mark,
   type Marks,
 } from "../lib/marks.ts";
@@ -22,7 +25,10 @@ import "../styles/calendar.css";
 interface CalendarProps {
   week: string | null;
   gigId: number | null;
-  /** Whether artists can be marked, which only the owner can do. */
+  /**
+   * Whether artists and gigs can be marked, which only the owner can do. Give
+   * the calendar a new key when this changes, as the owner sees more gigs.
+   */
   editable: boolean;
 }
 
@@ -37,8 +43,16 @@ export function Calendar({ week, gigId, editable }: CalendarProps) {
     failed: marksFailed,
     load: loadMarks,
     changeMark,
-  } = useMarks();
+  } = useMarks("artist_marks");
+  const {
+    marks: savedGigMarks,
+    failed: gigMarksFailed,
+    load: loadGigMarks,
+    changeMark: changeGigMark,
+  } = useMarks("gig_marks", editable);
   const marks = savedMarks && currentMarks(savedMarks);
+  const gigMarks =
+    savedGigMarks && new Map(savedGigMarks.map(({ id, mark }) => [id, mark]));
   const night = tonight();
   const thisWeek = mondayOf(night);
   // Gigs are removed once they've passed, so there's nothing before this week
@@ -73,11 +87,18 @@ export function Calendar({ week, gigId, editable }: CalendarProps) {
           onRetry={loadMarks}
         />
       )}
-      {listings && marks ? (
+      {gigMarksFailed && (
+        <LoadError
+          message="Couldn't load your marked gigs."
+          onRetry={loadGigMarks}
+        />
+      )}
+      {listings && marks && gigMarks ? (
         <>
           <Week
             listings={listings}
             marks={marks}
+            gigMarks={gigMarks}
             monday={monday}
             tonight={night}
           />
@@ -87,15 +108,19 @@ export function Calendar({ week, gigId, editable }: CalendarProps) {
               listings={listings}
               gigId={gigId}
               marks={marks}
+              gigMark={gigMarks.get(gigId) ?? null}
               editable={editable}
               onMark={changeMark}
+              onMarkGig={(mark) => changeGigMark(gigId, mark)}
               // Replaced, so Back doesn't open the gig again
               onClose={() => window.location.replace(weekHash(monday))}
             />
           )}
         </>
       ) : (
-        !failed && !marksFailed && <p className="lede">Loading…</p>
+        !failed &&
+        !marksFailed &&
+        !gigMarksFailed && <p className="lede">Loading…</p>
       )}
     </>
   );
@@ -114,8 +139,10 @@ interface OpenGigProps {
   listings: Listings;
   gigId: number;
   marks: Marks;
+  gigMark: GigMark | null;
   editable: boolean;
   onMark(artistId: number, mark: Mark | null): Promise<string | null>;
+  onMarkGig(mark: GigMark | null): Promise<string | null>;
   onClose(): void;
 }
 
@@ -123,8 +150,10 @@ function OpenGig({
   listings,
   gigId,
   marks,
+  gigMark,
   editable,
   onMark,
+  onMarkGig,
   onClose,
 }: OpenGigProps) {
   const gig = listings.gigs.find(({ id }) => id === gigId);
@@ -136,8 +165,10 @@ function OpenGig({
           gig={gig}
           venue={venue}
           marks={marks}
+          gigMark={gigMark}
           editable={editable}
           onMark={onMark}
+          onMarkGig={onMarkGig}
         />
       ) : (
         <p>This gig isn't listed any more.</p>
@@ -149,11 +180,12 @@ function OpenGig({
 interface WeekProps {
   listings: Listings;
   marks: Marks;
+  gigMarks: GigMarks;
   monday: string;
   tonight: string;
 }
 
-function Week({ listings, marks, monday, tonight }: WeekProps) {
+function Week({ listings, marks, gigMarks, monday, tonight }: WeekProps) {
   const [unjudgedOnly, setUnjudgedOnly] = useState(false);
   const [hideCrossedOff, setHideCrossedOff] = useState(false);
   // Seven columns are too narrow to read below this
@@ -161,7 +193,7 @@ function Week({ listings, marks, monday, tonight }: WeekProps) {
   const WeekView = narrow ? WeekList : WeekGrid;
   const rows = gigsByVenue(
     listings.venues,
-    listings.gigs,
+    listings.gigs.filter((gig) => isCurrent(gig, gigMarks, tonight)),
     monday,
     addDays(monday, 6),
   );
@@ -171,7 +203,7 @@ function Week({ listings, marks, monday, tonight }: WeekProps) {
       gigs: gigs.filter(
         (gig) =>
           (!unjudgedOnly || hasUnjudged(gig, marks)) &&
-          (!hideCrossedOff || !isCrossedOff(gig, marks)),
+          (!hideCrossedOff || !isCrossedOff(gig, marks, gigMarks)),
       ),
     }))
     .filter(({ gigs }) => gigs.length > 0);
@@ -202,6 +234,7 @@ function Week({ listings, marks, monday, tonight }: WeekProps) {
           tonight={tonight}
           rows={shown}
           marks={marks}
+          gigMarks={gigMarks}
         />
       ) : (
         <p className="lede">

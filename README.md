@@ -4,7 +4,7 @@ What's on at the London venues I care about, in one calendar, so I can listen to
 
 The site is at [alexslater1.github.io/lineup](https://alexslater1.github.io/lineup/). It shows a week at a time, with a row for each venue and a column for each night. On a phone it's a list, night by night. It goes as far ahead as the listings do. A night runs until 6am, so a gig that starts at 00:30 is under the evening before. Venues with nothing found that week are listed below, with links to their own pages.
 
-![A week of gigs with one open in a panel on the right, showing its date, venue, genre and price above its three artists, each with buttons to tick, cross or mark them as heard](docs/open-gig.png)
+![A week of gigs with one open in a panel on the right, showing its date, venue, genre and price above its three artists, each with buttons to tick, cross or mark them as heard. Two more buttons mark the gig as interested or going](docs/open-gig.png)
 
 Picking a gig opens it, with each artist's Spotify player or a link to search for them. Full songs need you to be logged in to Spotify in that browser, otherwise it plays short clips. Nothing loads from Spotify until you press Listen.
 
@@ -20,9 +20,15 @@ I tick the artists I like, cross off the ones that aren't for me, and mark the r
 - A gig is shaded once everyone playing is crossed off. It goes back to normal if someone new joins the bill or a cross runs out.
 - Two boxes above the week show only the gigs with someone not judged yet, and hide the shaded ones.
 
+## Marking gigs
+
+I can also mark a gig as interested or going. The week shows which ones are marked, and they're never shaded or hidden because of crosses.
+
+These marks are private. The nightly job removes a gig once it has passed or is no longer listed, but the database keeps it if it's marked. Visitors can't see a kept gig or its line-up, as it being there would show that it's marked. An interested gig leaves the calendar once its night is over, and one marked going stays.
+
 ## Log in
 
-Anyone can look through the gigs and see my marks. Only I can log in and change them, with the link in the top bar, and there's no way to sign up. Logging out only affects the device it's done on.
+Anyone can look through the gigs and see my artist marks. Only I can log in and change them, with the link in the top bar, and there's no way to sign up. Logging out only affects the device it's done on.
 
 ## Run it yourself
 
@@ -63,8 +69,6 @@ The site's login is `owner@example.com` and the daily job's is `lineup_job`, bot
 `npm run save:local` fills it with real gigs instead, and removes the made-up ones that aren't marked. `npm run db:seed` adds those again.
 
 The tables are in `db/migrations/`. Anyone can read the listings and artist marks. Only an account marked as the owner can mark artists or gigs, and only the daily job can change the listings. It can't read or change the marks. `db/access.test.ts` checks this with `npm test`, which doesn't need Docker.
-
-There are no buttons for marking a gig as interested or going yet, but the database is ready for them. Those marks are private. The nightly job removes a gig once it has passed or is no longer listed, but the database keeps it if it's marked. Visitors can't see a kept gig or its line-up, as it being there would show that it's marked.
 
 ## The nightly job
 

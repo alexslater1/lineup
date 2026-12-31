@@ -112,6 +112,19 @@ from (values
 join lineup.artists using (name)
 on conflict do nothing;
 
+insert into lineup.gig_marks (gig_id, mark)
+select gigs.id, gig_mark.mark
+from (values
+  ('g02', 'going'),
+  ('g07', 'going'),
+  ('g09', 'interested'),
+  -- everyone playing is crossed off, but it's still not shaded
+  ('g08', 'going')
+) as gig_mark (source_id, mark)
+join lineup.gigs using (source_id)
+where gigs.source = 'made-up'
+on conflict do nothing;
+
 drop table made_up_gigs;
 
 end

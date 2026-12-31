@@ -1,6 +1,6 @@
 import { shortDate, weekNights } from "../lib/dates.ts";
 import type { VenueWeek } from "../lib/gigs.ts";
-import { isCrossedOff, type Marks } from "../lib/marks.ts";
+import { isCrossedOff, type GigMarks, type Marks } from "../lib/marks.ts";
 import "../styles/week-list.css";
 import { GigSummary } from "./GigSummary.tsx";
 
@@ -10,10 +10,17 @@ interface WeekListProps {
   tonight: string;
   rows: VenueWeek[];
   marks: Marks;
+  gigMarks: GigMarks;
 }
 
 /** The nights that have gigs, each with its gigs in venue order. */
-export function WeekList({ monday, tonight, rows, marks }: WeekListProps) {
+export function WeekList({
+  monday,
+  tonight,
+  rows,
+  marks,
+  gigMarks,
+}: WeekListProps) {
   const nights = weekNights(monday)
     .map((night) => ({
       night,
@@ -42,7 +49,11 @@ export function WeekList({ monday, tonight, rows, marks }: WeekListProps) {
                 >
                   {venue.name}
                 </a>
-                <GigSummary gig={gig} crossedOff={isCrossedOff(gig, marks)} />
+                <GigSummary
+                  gig={gig}
+                  mark={gigMarks.get(gig.id) ?? null}
+                  crossedOff={isCrossedOff(gig, marks, gigMarks)}
+                />
               </li>
             ))}
           </ul>

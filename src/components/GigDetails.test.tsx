@@ -1,7 +1,7 @@
 import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { Gig, Venue } from "../lib/gigs.ts";
-import type { Mark } from "../lib/marks.ts";
+import type { GigMark, Mark } from "../lib/marks.ts";
 import { GigDetails } from "./GigDetails.tsx";
 
 const VENUE: Venue = {
@@ -35,14 +35,16 @@ const GIG: Gig = {
   ],
 };
 
-function render(editable: boolean, mark: Mark) {
+function render(editable: boolean, mark: Mark, gigMark: GigMark | null = null) {
   return renderToString(
     <GigDetails
       gig={GIG}
       venue={VENUE}
       marks={new Map([[7, mark]])}
+      gigMark={gigMark}
       editable={editable}
       onMark={async () => null}
+      onMarkGig={async () => null}
     />,
   );
 }
@@ -56,8 +58,14 @@ describe("GigDetails", () => {
 
   it("gives the owner a button for each mark, with theirs pressed", () => {
     const html = render(true, "cross");
-    expect(html.match(/<button/g)).toHaveLength(3);
+    expect(html.match(/<button/g)).toHaveLength(5);
     expect(html).toMatch(/aria-pressed="true"[^>]*>Cross</);
     expect(html.match(/aria-pressed="true"/g)).toHaveLength(1);
+  });
+
+  it("presses the owner's mark for the gig", () => {
+    const html = render(true, "heard", "going");
+    expect(html).toMatch(/aria-pressed="true"[^>]*>Going</);
+    expect(html).toMatch(/aria-pressed="false"[^>]*>Interested</);
   });
 });

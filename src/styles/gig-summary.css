@@ -40,6 +40,19 @@
   opacity: 0.55;
 }
 
+.gig-summary .mark {
+  padding: 0 6px;
+  border: 1px solid var(--accent-text);
+  border-radius: 4px;
+  color: var(--accent-text);
+  font-weight: 600;
+}
+
+.gig-summary .mark.going {
+  background: var(--accent-text);
+  color: var(--page);
+}
+
 .gig-summary .change {
   padding: 0 6px;
   border-radius: 4px;

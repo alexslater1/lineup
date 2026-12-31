@@ -20,13 +20,17 @@ export default function App() {
     <>
       <TopBar owner={owner} />
       <main>
-        {onLogin && !owner ? (
-          <Login reason="Only the owner of this site can mark artists." />
+        {owner === null ? (
+          <p className="lede">Loading…</p>
+        ) : onLogin && !owner ? (
+          <Login reason="Only the owner of this site can mark artists and gigs." />
         ) : (
           <Calendar
+            // Loads again after logging in or out, as the owner sees more gigs
+            key={owner ? "owner" : "visitor"}
             week={parseWeek(hash)}
             gigId={parseGig(hash)}
-            editable={owner === true}
+            editable={owner}
           />
         )}
       </main>

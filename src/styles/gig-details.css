@@ -45,6 +45,10 @@
   text-decoration: none;
 }
 
+.gig-details > .mark-buttons {
+  margin-top: 16px;
+}
+
 .gig-details ul {
   margin: 24px 0 0;
   padding: 0;

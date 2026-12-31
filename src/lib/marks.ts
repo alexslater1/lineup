@@ -1,20 +1,28 @@
 import type { Gig } from "./gigs.ts";
 
 export type Mark = "tick" | "cross" | "heard";
+export type GigMark = "interested" | "going";
 
-export interface ArtistMark {
-  artistId: number;
-  mark: Mark;
+/** A mark as it's stored, with the ID of the artist or gig it's on. */
+export interface SavedMark<M> {
+  id: number;
+  mark: M;
   markedAt: string;
 }
 
 /** Each artist's mark, by ID. An artist with none hasn't been judged yet. */
 export type Marks = ReadonlyMap<number, Mark>;
 
+/** Each marked gig's mark, by ID. Always empty for visitors. */
+export type GigMarks = ReadonlyMap<number, GigMark>;
+
 const CROSS_MONTHS = 6;
 
 /** The marks that still count, which leaves out crosses that have run out. */
-export function currentMarks(saved: ArtistMark[], now = new Date()): Marks {
+export function currentMarks(
+  saved: SavedMark<Mark>[],
+  now = new Date(),
+): Marks {
   const oldestCross = new Date(now);
   oldestCross.setUTCMonth(oldestCross.getUTCMonth() - CROSS_MONTHS);
   return new Map(
@@ -23,18 +31,39 @@ export function currentMarks(saved: ArtistMark[], now = new Date()): Marks {
         ({ mark, markedAt }) =>
           mark !== "cross" || new Date(markedAt) > oldestCross,
       )
-      .map(({ artistId, mark }) => [artistId, mark]),
+      .map(({ id, mark }) => [id, mark]),
   );
 }
 
-/** Whether every artist playing is crossed off. */
-export function isCrossedOff({ artists }: Gig, marks: Marks): boolean {
+/**
+ * Whether every artist playing is crossed off. A gig marked interested or
+ * going never counts as crossed off.
+ */
+export function isCrossedOff(
+  { id, artists }: Gig,
+  marks: Marks,
+  gigMarks: GigMarks,
+): boolean {
   return (
-    artists.length > 0 && artists.every(({ id }) => marks.get(id) === "cross")
+    !gigMarks.has(id) &&
+    artists.length > 0 &&
+    artists.every((artist) => marks.get(artist.id) === "cross")
   );
 }
 
 /** Whether anyone playing hasn't been judged yet. */
 export function hasUnjudged({ artists }: Gig, marks: Marks): boolean {
   return artists.some(({ id }) => !marks.has(id));
+}
+
+/**
+ * Whether a gig still belongs in the calendar. Once its night has passed, it
+ * only does if it was marked going.
+ */
+export function isCurrent(
+  { id, night }: Gig,
+  gigMarks: GigMarks,
+  tonight: string,
+): boolean {
+  return night >= tonight || gigMarks.get(id) === "going";
 }

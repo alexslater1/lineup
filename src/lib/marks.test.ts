@@ -4,12 +4,14 @@ import {
   currentMarks,
   hasUnjudged,
   isCrossedOff,
-  type ArtistMark,
+  isCurrent,
+  type GigMark,
   type Mark,
+  type SavedMark,
 } from "./marks.ts";
 
-function saved(artistId: number, mark: Mark, markedAt: string): ArtistMark {
-  return { artistId, mark, markedAt };
+function saved(id: number, mark: Mark, markedAt: string): SavedMark<Mark> {
+  return { id, mark, markedAt };
 }
 
 /** A gig with these artists playing. */
@@ -36,6 +38,8 @@ function gig(...artistIds: number[]): Gig {
     })),
   };
 }
+
+const NONE = new Map<number, GigMark>();
 
 describe("currentMarks", () => {
   const cross = [saved(1, "cross", "2027-01-15T20:00:00+00:00")];
@@ -68,12 +72,12 @@ describe("isCrossedOff", () => {
   ]);
 
   it("needs every artist to be crossed", () => {
-    expect(isCrossedOff(gig(1, 2), marks)).toBe(true);
-    expect(isCrossedOff(gig(1, 3), marks)).toBe(false);
+    expect(isCrossedOff(gig(1, 2), marks, NONE)).toBe(true);
+    expect(isCrossedOff(gig(1, 3), marks, NONE)).toBe(false);
   });
 
   it("changes back when a new artist joins the bill", () => {
-    expect(isCrossedOff(gig(1, 2, 4), marks)).toBe(false);
+    expect(isCrossedOff(gig(1, 2, 4), marks, NONE)).toBe(false);
   });
 
   it("changes back when a cross runs out", () => {
@@ -83,12 +87,20 @@ describe("isCrossedOff", () => {
     ];
     const june = currentMarks(crosses, new Date("2027-06-01T00:00:00Z"));
     const august = currentMarks(crosses, new Date("2027-08-01T00:00:00Z"));
-    expect(isCrossedOff(gig(1, 2), june)).toBe(true);
-    expect(isCrossedOff(gig(1, 2), august)).toBe(false);
+    expect(isCrossedOff(gig(1, 2), june, NONE)).toBe(true);
+    expect(isCrossedOff(gig(1, 2), august, NONE)).toBe(false);
   });
 
+  it.each<GigMark>(["interested", "going"])(
+    "never counts a gig marked %s",
+    (mark) => {
+      expect(isCrossedOff(gig(1, 2), marks, new Map([[1, mark]]))).toBe(false);
+      expect(isCrossedOff(gig(1, 2), marks, new Map([[9, mark]]))).toBe(true);
+    },
+  );
+
   it("leaves a gig with no artists listed alone", () => {
-    expect(isCrossedOff(gig(), marks)).toBe(false);
+    expect(isCrossedOff(gig(), marks, NONE)).toBe(false);
   });
 });
 
@@ -100,5 +112,21 @@ describe("hasUnjudged", () => {
     ]);
     expect(hasUnjudged(gig(1, 2), marks)).toBe(false);
     expect(hasUnjudged(gig(1, 3), marks)).toBe(true);
+  });
+});
+
+describe("isCurrent", () => {
+  const going = new Map<number, GigMark>([[1, "going"]]);
+  const interested = new Map<number, GigMark>([[1, "interested"]]);
+
+  it("keeps any gig until its night is over", () => {
+    expect(isCurrent(gig(), NONE, "2027-03-01")).toBe(true);
+    expect(isCurrent(gig(), interested, "2027-03-01")).toBe(true);
+  });
+
+  it("then keeps it only if it was marked going", () => {
+    expect(isCurrent(gig(), going, "2027-03-02")).toBe(true);
+    expect(isCurrent(gig(), interested, "2027-03-02")).toBe(false);
+    expect(isCurrent(gig(), NONE, "2027-03-02")).toBe(false);
   });
 });

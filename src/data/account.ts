@@ -2,8 +2,8 @@ import type { User } from "@supabase/supabase-js";
 import { supabase } from "./supabase.ts";
 
 /**
- * Whether an account can mark artists. This only decides what to show, as the
- * database checks the same mark itself.
+ * Whether an account can mark artists and gigs. This only decides what to show,
+ * as the database checks the same mark itself.
  */
 export function isOwner(user: User): boolean {
   return user.app_metadata.owner === true;
@@ -27,7 +27,7 @@ export async function logIn(
   }
   if (!isOwner(data.user)) {
     await logOut();
-    return "That account can't mark artists.";
+    return "That account can't mark artists or gigs.";
   }
   return null;
 }

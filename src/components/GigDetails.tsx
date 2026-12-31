@@ -6,7 +6,7 @@ import {
   type Gig,
   type Venue,
 } from "../lib/gigs.ts";
-import type { Mark, Marks } from "../lib/marks.ts";
+import type { GigMark, Mark, Marks } from "../lib/marks.ts";
 import "../styles/gig-details.css";
 import { ArtistPlayer } from "./ArtistPlayer.tsx";
 import { MarkButtons } from "./MarkButtons.tsx";
@@ -17,12 +17,25 @@ const MARK_TEXT: Record<Mark, string> = {
   heard: "Heard",
 };
 
+const ARTIST_CHOICES: { mark: Mark; text: string }[] = [
+  { mark: "tick", text: "Tick" },
+  { mark: "cross", text: "Cross" },
+  { mark: "heard", text: "Heard" },
+];
+
+const GIG_CHOICES: { mark: GigMark; text: string }[] = [
+  { mark: "interested", text: "Interested" },
+  { mark: "going", text: "Going" },
+];
+
 interface GigDetailsProps {
   gig: Gig;
   venue: Venue;
   marks: Marks;
+  gigMark: GigMark | null;
   editable: boolean;
   onMark(artistId: number, mark: Mark | null): Promise<string | null>;
+  onMarkGig(mark: GigMark | null): Promise<string | null>;
 }
 
 /** Everything known about a gig, and its artists to listen to and mark. */
@@ -30,8 +43,10 @@ export function GigDetails({
   gig,
   venue,
   marks,
+  gigMark,
   editable,
   onMark,
+  onMarkGig,
 }: GigDetailsProps) {
   // One player at a time, so two artists can't play over each other
   const [playing, setPlaying] = useState<number | null>(null);
@@ -62,6 +77,14 @@ export function GigDetails({
       >
         See tickets
       </a>
+      {editable && (
+        <MarkButtons
+          label="Mark this gig"
+          choices={GIG_CHOICES}
+          mark={gigMark}
+          onChange={onMarkGig}
+        />
+      )}
       <ul>
         {gig.artists.map((artist) => {
           const mark = marks.get(artist.id) ?? null;
@@ -76,7 +99,8 @@ export function GigDetails({
             >
               {editable ? (
                 <MarkButtons
-                  artistName={artist.name}
+                  label={`Mark ${artist.name}`}
+                  choices={ARTIST_CHOICES}
                   mark={mark}
                   onChange={(next) => onMark(artist.id, next)}
                 />
