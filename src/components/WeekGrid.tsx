@@ -1,4 +1,4 @@
-import { addDays, shortDate } from "../lib/dates.ts";
+import { shortDate, weekNights } from "../lib/dates.ts";
 import type { VenueWeek } from "../lib/gigs.ts";
 import "../styles/week-grid.css";
 import { GigSummary } from "./GigSummary.tsx";
@@ -12,7 +12,7 @@ interface WeekGridProps {
 
 /** A row per venue and a column per night. */
 export function WeekGrid({ monday, tonight, rows }: WeekGridProps) {
-  const nights = [0, 1, 2, 3, 4, 5, 6].map((n) => addDays(monday, n));
+  const nights = weekNights(monday);
   return (
     <div className="week-grid">
       <table>

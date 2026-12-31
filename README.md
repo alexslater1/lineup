@@ -2,7 +2,7 @@
 
 What's on at the London venues I care about, in one calendar, so I can listen to who's playing and find artists I haven't heard of.
 
-The site is at [alexslater1.github.io/lineup](https://alexslater1.github.io/lineup/). It shows a week at a time, with a row for each venue and a column for each night, and goes as far ahead as the listings do. A night runs until 6am, so a gig that starts at 00:30 is under the evening before. Venues with nothing found that week are listed below, with links to their own pages.
+The site is at [alexslater1.github.io/lineup](https://alexslater1.github.io/lineup/). It shows a week at a time, with a row for each venue and a column for each night. On a phone it's a list, night by night. It goes as far ahead as the listings do. A night runs until 6am, so a gig that starts at 00:30 is under the evening before. Venues with nothing found that week are listed below, with links to their own pages.
 
 A job on GitHub saves the listings to a database every night, and the site reads them from there. They come from Ticketmaster's [Discovery API](https://developer.ticketmaster.com/products-and-docs/apis/discovery-api/v2/) for 38 venues, and from [DICE](https://dice.fm/) for six more. DICE gave permission for this project to read those six once a day, so please ask them before doing the same. The job leaves out tribute acts, club nights, DJ sets, comedy and repeats. If it's unclear, the gig is kept. The venues are in `collector/venues.ts`.
 

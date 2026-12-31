@@ -48,13 +48,3 @@
 .week-grid tbody th a:hover {
   text-decoration: underline;
 }
-
-@media (max-width: 860px) {
-  .week-grid {
-    overflow-x: auto;
-  }
-
-  .week-grid table {
-    min-width: 860px;
-  }
-}

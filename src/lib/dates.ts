@@ -33,6 +33,11 @@ export function mondayOf(day: string): string {
   return addDays(day, -((weekday + 6) % 7));
 }
 
+/** The seven nights of the week starting on `monday`. */
+export function weekNights(monday: string): string[] {
+  return [0, 1, 2, 3, 4, 5, 6].map((n) => addDays(monday, n));
+}
+
 /** Tonight in London. Until 6am, that's still the evening before. */
 export function tonight(now = new Date()): string {
   const { day, time } = londonTime(now);

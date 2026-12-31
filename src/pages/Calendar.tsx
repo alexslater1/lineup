@@ -1,5 +1,7 @@
 import { LoadError } from "../components/LoadError.tsx";
 import { WeekGrid } from "../components/WeekGrid.tsx";
+import { WeekList } from "../components/WeekList.tsx";
+import { useMedia } from "../components/useMedia.ts";
 import { useListings, type Listings } from "../data/useListings.ts";
 import { addDays, mondayOf, tonight, weekText } from "../lib/dates.ts";
 import { gigsByVenue } from "../lib/gigs.ts";
@@ -61,6 +63,9 @@ interface WeekProps {
 }
 
 function Week({ listings, monday, tonight }: WeekProps) {
+  // Seven columns are too narrow to read below this
+  const narrow = useMedia("(max-width: 860px)");
+  const WeekView = narrow ? WeekList : WeekGrid;
   const rows = gigsByVenue(
     listings.venues,
     listings.gigs,
@@ -72,7 +77,7 @@ function Week({ listings, monday, tonight }: WeekProps) {
   return (
     <>
       {busy.length > 0 ? (
-        <WeekGrid monday={monday} tonight={tonight} rows={busy} />
+        <WeekView monday={monday} tonight={tonight} rows={busy} />
       ) : (
         <p className="lede">No gigs are listed for this week.</p>
       )}
