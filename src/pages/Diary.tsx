@@ -1,3 +1,4 @@
+import { ExportButton } from "../components/ExportButton.tsx";
 import { LoadError } from "../components/LoadError.tsx";
 import { PastGigForm } from "../components/PastGigForm.tsx";
 import { SidePanel } from "../components/SidePanel.tsx";
@@ -66,6 +67,7 @@ export function Diary({ gigId, adding, editable }: DiaryProps) {
           </p>
         )}
         {list()}
+        {gigs && editable && <ExportButton />}
       </div>
       {gigs && editable && (adding || gigId !== null) && (
         <SidePanel

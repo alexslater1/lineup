@@ -50,6 +50,10 @@ The same form takes a rating out of 10 and a note, and I can leave out either. A
 
 A gig never goes in by itself. Once one I marked as going has passed, I say "I went" or "I didn't go" in the list of past gigs. Only its night, venue and artists are copied to the diary, and either answer takes the mark off, so the nightly job removes the listing. One I added by hand stays in the database, but no longer shows.
 
+## Export
+
+When I'm logged in, "Export everything I've entered", below the diary, downloads one dated JSON file. It has my artist marks, including crosses that have run out, gig marks, chosen Spotify pages, gigs added by hand, and the diary with its ratings and notes. It's read fresh from the database, with names and dates as well as IDs. A marked gig has only its night, venue and artists.
+
 ## Log in
 
 Anyone can look through the gigs and diary, and see my artist marks. Only I can log in to change them, add gigs or choose Spotify pages, with the link in the top bar, and there's no way to sign up. Logging out only affects the device it's done on.

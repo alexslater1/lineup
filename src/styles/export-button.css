@@ -1,0 +1,33 @@
+.export-button {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  margin-top: 32px;
+}
+
+.export-button button {
+  height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+.export-button button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.export-button p {
+  color: var(--ink-2);
+}
+
+.export-button [role="alert"] {
+  padding: 10px 16px;
+  border-radius: 8px;
+  background: var(--wash);
+  color: var(--ink);
+}
