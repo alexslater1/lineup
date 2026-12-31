@@ -82,7 +82,7 @@ The site's login is `owner@example.com` and the daily job's is `lineup_job`, bot
 
 `npm run save:local` fills it with real gigs instead, and removes the made-up ones that aren't marked. `npm run db:seed` adds those again. Gigs you've added by hand stay.
 
-The tables are in `db/migrations/`. Anyone can read the listings, artist marks and chosen Spotify pages. Only an account marked as the owner can mark artists or gigs, choose pages and add gigs by hand. Only the daily job can change the listings it collects. It can't read or change the marks or chosen pages, or change a gig added by hand. `db/access.test.ts` checks this with `npm test`, which doesn't need Docker.
+The tables are in `db/migrations/`. Anyone can read the listings, artist marks, chosen Spotify pages and the diary of past gigs, which isn't on the site yet. Only an account marked as the owner can mark artists or gigs, choose pages, add gigs by hand, change the diary, or read its notes. Only the daily job can change the listings it collects. It can't read or change the marks, chosen pages or diary, or change a gig added by hand. `db/access.test.ts` checks this with `npm test`, which doesn't need Docker.
 
 ## The nightly job
 

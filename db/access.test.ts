@@ -38,6 +38,11 @@ beforeAll(async () => {
     insert into lineup.artist_pages (artist_id, spotify_id)
       values (1, '0000000000000000000001');
     insert into lineup.gig_marks (gig_id, mark) values (1, 'going');
+    insert into lineup.diary_gigs (source_id, night, venue, rating)
+      values ('d1', '2019-05-11', 'The Old Granary', 8);
+    insert into lineup.diary_artists (gig_id, artist_id, position)
+      values (1, 1, 1);
+    insert into lineup.diary_notes (gig_id, note) values (1, 'Lost my hat');
     create schema other_app;
     create table other_app.diary (entry text);
   `);
@@ -64,6 +69,8 @@ const TABLES = [
   "gig_artists",
   "artist_marks",
   "artist_pages",
+  "diary_gigs",
+  "diary_artists",
 ];
 const PRIVATE_TABLES = ["lineup.schema_migrations", "other_app.diary"];
 
@@ -98,6 +105,32 @@ const SAVE_GIG = `select lineup.save_gig('${JSON.stringify({
     { name: "Ines Calder", matchName: "inescalder" },
   ],
 })}')`;
+const SAVE_DIARY_GIG = `select lineup.save_diary_gig('${JSON.stringify({
+  sourceId: "d2",
+  night: "2022-08-20",
+  venue: "Larkfield Park",
+  city: "Leeds",
+  title: "Larkfield Festival",
+  setlistUrl: "https://example.com/setlist",
+  artists: [
+    { name: "Ines Calder", matchName: "inescalder" },
+    { name: "MARA QUILL", matchName: "maraquill" },
+    { name: "Ines Calder", matchName: "inescalder" },
+  ],
+})}')`;
+const ADD_TO_DIARY = [
+  "insert into lineup.diary_gigs (source_id, night, venue) values ('d3', '2020-02-01', 'The Old Granary')",
+  "insert into lineup.diary_artists (gig_id, artist_id, position) values (1, 2, 2)",
+  "insert into lineup.diary_notes (gig_id, note) values (1, 'Too loud') on conflict (gig_id) do update set note = excluded.note",
+];
+const CHANGE_DIARY = [
+  "update lineup.diary_gigs set rating = 9",
+  "update lineup.diary_artists set position = 2",
+  "update lineup.diary_notes set note = 'Found my hat'",
+  "delete from lineup.diary_notes",
+  "delete from lineup.diary_artists",
+  "delete from lineup.diary_gigs",
+];
 const CHANGE_LISTINGS = [
   "insert into lineup.venues (id, name, listings_url) values ('attic', 'The Attic', 'https://example.com')",
   "update lineup.venues set last_read_at = now()",
@@ -130,6 +163,10 @@ describe("a visitor", () => {
     ADD_PAGE,
     ...CHANGE_PAGE,
     ...MARK_GIG,
+    "select * from lineup.diary_notes",
+    SAVE_DIARY_GIG,
+    ...ADD_TO_DIARY,
+    ...CHANGE_DIARY,
   ])("can't run: %s", async (query) => {
     await expect(runAs(visitor, query)).rejects.toThrow("permission denied");
   });
@@ -142,19 +179,24 @@ describe("a visitor", () => {
 });
 
 describe("an account without the owner mark", () => {
-  it.each([ADD_MARK, ADD_PAGE])("can't run: %s", async (query) => {
-    await expect(runAs(otherAccount, query)).rejects.toThrow(
-      "row-level security",
-    );
-  });
-
-  // Postgres hides the rows instead of refusing the query
-  it.each([...CHANGE_MARK, ...CHANGE_PAGE, ...MARK_GIG.slice(1)])(
-    "changes nothing with: %s",
+  it.each([ADD_MARK, ADD_PAGE, SAVE_DIARY_GIG, ...ADD_TO_DIARY])(
+    "can't run: %s",
     async (query) => {
-      expect((await runAs(otherAccount, query)).affectedRows).toBe(0);
+      await expect(runAs(otherAccount, query)).rejects.toThrow(
+        "row-level security",
+      );
     },
   );
+
+  // Postgres hides the rows instead of refusing the query
+  it.each([
+    ...CHANGE_MARK,
+    ...CHANGE_PAGE,
+    ...MARK_GIG.slice(1),
+    ...CHANGE_DIARY,
+  ])("changes nothing with: %s", async (query) => {
+    expect((await runAs(otherAccount, query)).affectedRows).toBe(0);
+  });
 
   it.each([
     SAVE_GIG,
@@ -191,6 +233,14 @@ describe("an account without the owner mark", () => {
     const { rows } = await runAs(
       otherAccount,
       "select * from lineup.gig_marks",
+    );
+    expect(rows).toEqual([]);
+  });
+
+  it("can't see the diary's notes", async () => {
+    const { rows } = await runAs(
+      otherAccount,
+      "select * from lineup.diary_notes",
     );
     expect(rows).toEqual([]);
   });
@@ -252,12 +302,17 @@ describe("a gig kept for its mark", () => {
 });
 
 describe("the owner", () => {
-  it.each([ADD_MARK, ...CHANGE_MARK, ADD_PAGE, ...CHANGE_PAGE, ...MARK_GIG])(
-    "can run: %s",
-    async (query) => {
-      expect((await runAs(owner, query)).affectedRows).toBe(1);
-    },
-  );
+  it.each([
+    ADD_MARK,
+    ...CHANGE_MARK,
+    ADD_PAGE,
+    ...CHANGE_PAGE,
+    ...MARK_GIG,
+    ...ADD_TO_DIARY,
+    ...CHANGE_DIARY,
+  ])("can run: %s", async (query) => {
+    expect((await runAs(owner, query)).affectedRows).toBe(1);
+  });
 
   it.each([
     "insert into lineup.venues (id, name, listings_url) values ('attic', 'The Attic', 'https://example.com')",
@@ -364,6 +419,67 @@ describe("a gig added by hand", () => {
   });
 });
 
+describe("a gig in the diary", () => {
+  const READ_DIARY = `select night::text, venue, city, title, rating, setlist_url,
+      (select string_agg(name, ', ' order by position)
+        from lineup.diary_artists join lineup.artists on artists.id = artist_id
+        where gig_id = diary_gigs.id) as bill
+    from lineup.diary_gigs where source_id = 'd2'`;
+
+  it("is saved with its line-up, with artists already known kept as they were", async () => {
+    const { rows } = await runAs(owner, SAVE_DIARY_GIG, READ_DIARY);
+    expect(rows).toEqual([
+      {
+        night: "2022-08-20",
+        venue: "Larkfield Park",
+        city: "Leeds",
+        title: "Larkfield Festival",
+        rating: null,
+        setlist_url: "https://example.com/setlist",
+        bill: "Ines Calder, Mara Quill",
+      },
+    ]);
+  });
+
+  it("is corrected when it's saved again, and keeps its rating and setlist link", async () => {
+    const corrected = SAVE_DIARY_GIG.replace("2022-08-20", "2022-08-21")
+      .replace('"https://example.com/setlist"', "null")
+      .replace("Ines Calder", "Static Orchard")
+      .replace("inescalder", "staticorchard");
+    const { rows } = await runAs(
+      owner,
+      SAVE_DIARY_GIG,
+      "update lineup.diary_gigs set rating = 7 where source_id = 'd2'",
+      corrected,
+      READ_DIARY,
+    );
+    expect(rows).toMatchObject([
+      {
+        night: "2022-08-21",
+        rating: 7,
+        setlist_url: "https://example.com/setlist",
+        bill: "Static Orchard, Mara Quill, Ines Calder",
+      },
+    ]);
+  });
+
+  it("takes its line-up and note away when it's deleted", async () => {
+    const { rows } = await runAs(
+      owner,
+      "delete from lineup.diary_gigs",
+      `select gig_id from lineup.diary_artists
+        union all select gig_id from lineup.diary_notes`,
+    );
+    expect(rows).toEqual([]);
+  });
+
+  it.each([0, 11])("can't be rated %i", async (rating) => {
+    await expect(
+      runAs(owner, `update lineup.diary_gigs set rating = ${rating}`),
+    ).rejects.toThrow("diary_gigs_rating_check");
+  });
+});
+
 describe("the daily job", () => {
   it.each(CHANGE_LISTINGS)("can run: %s", async (query) => {
     expect((await runAs(dailyJob, query)).affectedRows).toBe(1);
@@ -394,6 +510,11 @@ describe("the daily job", () => {
     ADD_PAGE,
     ...CHANGE_PAGE,
     ...MARK_GIG,
+    "select * from lineup.diary_gigs",
+    "select * from lineup.diary_notes",
+    SAVE_DIARY_GIG,
+    ...ADD_TO_DIARY,
+    ...CHANGE_DIARY,
     "delete from lineup.artists",
   ])("can't run: %s", async (query) => {
     await expect(runAs(dailyJob, query)).rejects.toThrow("permission denied");
