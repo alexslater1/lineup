@@ -16,7 +16,9 @@ from (values
   ('st-aldhelms', 'St Aldhelm''s Church and Community Hall'),
   ('tramshed', 'Tramshed Arena')
 ) as venue (id, name)
-on conflict (id) do update set last_read_at = excluded.last_read_at;
+on conflict (id) do update set
+  last_read_at = excluded.last_read_at,
+  listed = true;
 
 insert into lineup.artists
   (name, match_name, spotify_id, spotify_is_guess, spotify_checked_at,
@@ -86,7 +88,8 @@ from made_up_gigs
 on conflict (source, source_id) do update set
   night = excluded.night,
   starts_at = excluded.starts_at,
-  moved_from = excluded.moved_from;
+  moved_from = excluded.moved_from,
+  listed = true;
 
 insert into lineup.gig_artists (gig_id, artist_id, position)
 select gigs.id, artists.id, act.position

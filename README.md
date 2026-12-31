@@ -60,9 +60,11 @@ npx supabase stop     # when you're done
 
 The site's login is `owner@example.com` and the daily job's is `lineup_job`, both with the password `password`. They only exist in the local database.
 
-`npm run save:local` fills it with real gigs instead, and removes the made-up ones. `npm run db:seed` adds those again.
+`npm run save:local` fills it with real gigs instead, and removes the made-up ones that aren't marked. `npm run db:seed` adds those again.
 
-The tables are in `db/migrations/`. Anyone can read them. Only an account marked as the owner can mark artists, and only the daily job can change the listings. It can't read or change the marks. `db/access.test.ts` checks this with `npm test`, which doesn't need Docker.
+The tables are in `db/migrations/`. Anyone can read the listings and artist marks. Only an account marked as the owner can mark artists or gigs, and only the daily job can change the listings. It can't read or change the marks. `db/access.test.ts` checks this with `npm test`, which doesn't need Docker.
+
+There are no buttons for marking a gig as interested or going yet, but the database is ready for them. Those marks are private. The nightly job removes a gig once it has passed or is no longer listed, but the database keeps it if it's marked. Visitors can't see a kept gig or its line-up, as it being there would show that it's marked.
 
 ## The nightly job
 

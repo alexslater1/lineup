@@ -27,7 +27,12 @@ function gig(changes: Partial<Gig> = {}): Gig {
 }
 
 function venue(id: string, name: string): Venue {
-  return { id, name, listingsUrl: `https://example.com/${id}` };
+  return {
+    id,
+    name,
+    listingsUrl: `https://example.com/${id}`,
+    listed: true,
+  };
 }
 
 describe("gigsByVenue", () => {
@@ -58,6 +63,14 @@ describe("gigsByVenue", () => {
       ["corn-hall", 0],
       ["tramshed", 0],
     ]);
+  });
+
+  it("leaves out a venue off the list in weeks it has no gig", () => {
+    const old = { ...venue("foundry", "The Foundry"), listed: false };
+    const inWeek = (first: string, last: string) =>
+      gigsByVenue([old], [gig()], first, last);
+    expect(inWeek("2027-03-01", "2027-03-07")).toHaveLength(1);
+    expect(inWeek("2027-03-08", "2027-03-14")).toEqual([]);
   });
 });
 

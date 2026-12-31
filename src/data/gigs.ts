@@ -5,7 +5,7 @@ import { supabase } from "./supabase.ts";
 export async function loadVenues(): Promise<Venue[]> {
   const { data } = await supabase
     .from("venues")
-    .select("id, name, listingsUrl:listings_url")
+    .select("id, name, listingsUrl:listings_url, listed")
     .overrideTypes<Venue[], { merge: false }>()
     .throwOnError();
   return data;

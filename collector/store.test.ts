@@ -66,9 +66,19 @@ function gig(sourceId: string, changes: Partial<Gig> = {}): Gig {
 const saveAtHall = (...gigs: Gig[]) =>
   saveGigs(query, HALL.id, "ticketmaster", gigs);
 
+/** Does what only the owner can, then goes back to being the job. */
+const asOwner = (statement: string) =>
+  db.exec(`reset role; ${statement}; set role lineup_job;`);
+
+const markGig = (sourceId: string) =>
+  asOwner(
+    `insert into lineup.gig_marks (gig_id, mark)
+      select id, 'going' from lineup.gigs where source_id = '${sourceId}'`,
+  );
+
 const savedGigs = () =>
   query(
-    `select id, venue_id, source_id, night::text, moved_from::text
+    `select id, venue_id, source_id, night::text, moved_from::text, listed
       from lineup.gigs order by source_id`,
   );
 
@@ -113,6 +123,7 @@ describe("saveGigs", () => {
         source_id: "a",
         night: "2027-04-09",
         moved_from: "2027-03-05",
+        listed: true,
       },
     ]);
   });
@@ -129,6 +140,38 @@ describe("saveGigs", () => {
 
   it("empties a venue with nothing listed", async () => {
     await saveAtHall(gig("a"));
+    await saveAtHall();
+    expect(await savedGigs()).toEqual([]);
+  });
+
+  it("keeps a marked gig that's no longer listed, with its line-up", async () => {
+    await saveAtHall(gig("a"), gig("b"));
+    await markGig("a");
+    await saveAtHall(gig("c", { artists: [act("Night Bus")] }));
+    expect(await savedGigs()).toMatchObject([
+      { source_id: "a", listed: false },
+      { source_id: "c", listed: true },
+    ]);
+    expect(await savedBills()).toEqual([
+      { source_id: "a", bill: "Pale Kites" },
+      { source_id: "c", bill: "Night Bus" },
+    ]);
+  });
+
+  it("lists a marked gig again when it comes back", async () => {
+    await saveAtHall(gig("a"));
+    await markGig("a");
+    const [before] = (await savedGigs()) as { id: number }[];
+    await saveAtHall();
+    await saveAtHall(gig("a"));
+    expect(await savedGigs()).toMatchObject([{ id: before.id, listed: true }]);
+  });
+
+  it("removes a gig that's no longer listed once its mark goes", async () => {
+    await saveAtHall(gig("a"));
+    await markGig("a");
+    await saveAtHall();
+    await asOwner("delete from lineup.gig_marks");
     await saveAtHall();
     expect(await savedGigs()).toEqual([]);
   });
@@ -160,12 +203,10 @@ describe("saveGigs", () => {
 
   it("keeps artists and their marks when their gig goes", async () => {
     await saveAtHall(gig("a"));
-    await db.exec(`
-      reset role;
-      insert into lineup.artist_marks (artist_id, mark)
-        select id, 'cross' from lineup.artists;
-      set role lineup_job;
-    `);
+    await asOwner(
+      `insert into lineup.artist_marks (artist_id, mark)
+        select id, 'cross' from lineup.artists`,
+    );
     await saveAtHall();
     await saveAtHall(gig("b"));
     await db.exec("reset role");
@@ -209,6 +250,9 @@ describe("saveGigs", () => {
 });
 
 describe("saveVenues", () => {
+  const savedVenues = () =>
+    query("select id, listed from lineup.venues order by id");
+
   it("updates a venue and removes one taken off the list", async () => {
     await saveAtHall(gig("a"));
     await saveGigs(query, ATTIC.id, "dice", [gig("b")]);
@@ -217,6 +261,34 @@ describe("saveVenues", () => {
       { id: "hall", name: "The New Hall" },
     ]);
     expect(await savedGigs()).toMatchObject([{ source_id: "a" }]);
+  });
+
+  it("keeps a venue taken off the list for a marked gig, but not its others", async () => {
+    await saveGigs(query, ATTIC.id, "dice", [gig("a"), gig("b")]);
+    await markGig("a");
+    await saveVenues(query, [HALL]);
+    await saveVenues(query, [HALL]);
+    expect(await savedVenues()).toEqual([
+      { id: "attic", listed: false },
+      { id: "hall", listed: true },
+    ]);
+    expect(await savedGigs()).toMatchObject([
+      { source_id: "a", listed: false },
+    ]);
+    expect(await savedBills()).toEqual([
+      { source_id: "a", bill: "Pale Kites" },
+    ]);
+  });
+
+  it("lists the venue again if it's put back", async () => {
+    await saveGigs(query, ATTIC.id, "dice", [gig("a")]);
+    await markGig("a");
+    await saveVenues(query, [HALL]);
+    await saveVenues(query, [HALL, ATTIC]);
+    expect(await savedVenues()).toEqual([
+      { id: "attic", listed: true },
+      { id: "hall", listed: true },
+    ]);
   });
 });
 

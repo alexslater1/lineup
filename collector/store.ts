@@ -9,18 +9,26 @@ export type Query = (
   values?: (string | null)[],
 ) => Promise<readonly unknown[]>;
 
-/** Matches the saved venues to the list, so one taken off it goes with its gigs. */
+/**
+ * Matches the saved venues to the list. One taken off it goes, with its gigs,
+ * unless one of those is marked. Needs to run in a transaction.
+ */
 export async function saveVenues(query: Query, venues: Venue[]): Promise<void> {
   const ids = JSON.stringify(venues.map(({ id }) => id));
   await query(
-    `delete from lineup.gigs
+    `update lineup.gigs set listed = false
       where venue_id not in (select jsonb_array_elements_text($1::text::jsonb))`,
+    [ids],
+  );
+  await removeUnlistedGigs(query);
+  await query(
+    `update lineup.venues set listed = false
+      where id not in (select jsonb_array_elements_text($1::text::jsonb))`,
     [ids],
   );
   await query(
     `delete from lineup.venues
-      where id not in (select jsonb_array_elements_text($1::text::jsonb))`,
-    [ids],
+      where not listed and id not in (select venue_id from lineup.gigs)`,
   );
   await query(
     `insert into lineup.venues (id, name, listings_url)
@@ -29,9 +37,17 @@ export async function saveVenues(query: Query, venues: Venue[]): Promise<void> {
         as venue (id text, name text, "listingsUrl" text)
       on conflict (id) do update set
         name = excluded.name,
-        listings_url = excluded.listings_url`,
+        listings_url = excluded.listings_url,
+        listed = true`,
     [JSON.stringify(venues)],
   );
+}
+
+/** Removes gigs that are no longer listed. The database keeps any marked ones. */
+async function removeUnlistedGigs(query: Query): Promise<void> {
+  // Waits for a mark being saved right now, which would make the delete fail
+  await query("select id from lineup.gigs where not listed for update");
+  await query("delete from lineup.gigs where not listed");
 }
 
 /**
@@ -57,8 +73,9 @@ export async function claimDailyRead(
 
 /**
  * Replaces a venue's gigs with what its source lists now. A gig listed before
- * stays the same row, and any no longer listed are removed. Needs to run in a
- * transaction, so visitors never see a venue half saved.
+ * stays the same row. Any no longer listed are removed, or kept as they were if
+ * they're marked. Needs to run in a transaction, so visitors never see a venue
+ * half saved.
  */
 export async function saveGigs(
   query: Query,
@@ -68,13 +85,14 @@ export async function saveGigs(
 ): Promise<void> {
   const listed = JSON.stringify(gigs);
   await query(
-    `delete from lineup.gigs
+    `update lineup.gigs set listed = false
       where venue_id = $1 and (source, source_id) not in (
         select $2, gig ->> 'sourceId'
         from jsonb_array_elements($3::text::jsonb) as gig
       )`,
     [venueId, source, listed],
   );
+  await removeUnlistedGigs(query);
   await query(
     `insert into lineup.gigs as saved
       (venue_id, source, source_id, night, starts_at, title, genre, price_from,
@@ -99,7 +117,8 @@ export async function saveGigs(
         price_from = excluded.price_from,
         price_to = excluded.price_to,
         status = excluded.status,
-        ticket_url = excluded.ticket_url`,
+        ticket_url = excluded.ticket_url,
+        listed = true`,
     [venueId, source, listed],
   );
   await saveArtists(query, gigs);
@@ -146,9 +165,12 @@ async function saveLineUps(
       position: i + 1,
     })),
   );
+  // A gig kept for its mark has no new line-up to replace the old one
   await query(
     `delete from lineup.gig_artists
-      where gig_id in (select id from lineup.gigs where venue_id = $1)`,
+      where gig_id in (
+        select id from lineup.gigs where venue_id = $1 and listed
+      )`,
     [venueId],
   );
   // An act named twice on a bill keeps its first place

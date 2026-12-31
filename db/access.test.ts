@@ -1,5 +1,6 @@
 import type { PGlite } from "@electric-sql/pglite";
 import { beforeAll, describe, expect, it } from "vitest";
+import { addDays, tonight } from "../src/lib/dates.ts";
 import { createTestDatabase } from "./testDatabase.ts";
 
 interface Person {
@@ -27,13 +28,14 @@ beforeAll(async () => {
       values ('boiler-room', 'The Boiler Room', 'https://example.com/gigs');
     insert into lineup.gigs
       (venue_id, source, source_id, night, title, ticket_url)
-      values ('boiler-room', 'dice', 'a1', '2027-03-05', 'Mara Quill',
+      values ('boiler-room', 'dice', 'a1', '${tonight()}', 'Mara Quill',
         'https://example.com/tickets');
     insert into lineup.artists (name, match_name)
       values ('Mara Quill', 'maraquill'), ('Static Orchard', 'staticorchard');
     insert into lineup.gig_artists (gig_id, artist_id, position)
       values (1, 1, 1);
     insert into lineup.artist_marks (artist_id, mark) values (1, 'tick');
+    insert into lineup.gig_marks (gig_id, mark) values (1, 'going');
     create schema other_app;
     create table other_app.diary (entry text);
   `);
@@ -62,12 +64,16 @@ const CHANGE_MARK = [
   "update lineup.artist_marks set mark = 'heard'",
   "delete from lineup.artist_marks",
 ];
+const MARK_GIG = [
+  "insert into lineup.gig_marks (gig_id, mark) values (1, 'going') on conflict (gig_id) do update set mark = excluded.mark",
+  "update lineup.gig_marks set mark = 'interested'",
+  "delete from lineup.gig_marks",
+];
 const CHANGE_LISTINGS = [
   "insert into lineup.venues (id, name, listings_url) values ('attic', 'The Attic', 'https://example.com')",
   "update lineup.venues set last_read_at = now()",
   "insert into lineup.gigs (venue_id, source, source_id, night, title, ticket_url) values ('boiler-room', 'dice', 'a2', '2027-03-06', 'Static Orchard', 'https://example.com')",
   "update lineup.gigs set night = '2027-03-07', moved_from = '2027-03-05'",
-  "delete from lineup.gigs",
   "insert into lineup.artists (name, match_name) values ('Ines Calder', 'inescalder')",
   "update lineup.artists set spotify_checked_at = now() where id = 1",
   "insert into lineup.gig_artists (gig_id, artist_id, position) values (1, 2, 2)",
@@ -87,6 +93,15 @@ describe("a visitor", () => {
     },
   );
 
+  it.each([
+    "select * from lineup.gig_marks",
+    "select lineup.is_marked(1)",
+    "delete from lineup.gigs",
+    ...MARK_GIG,
+  ])("can't run: %s", async (query) => {
+    await expect(runAs(visitor, query)).rejects.toThrow("permission denied");
+  });
+
   it.each(PRIVATE_TABLES)("can't read %s", async (table) => {
     await expect(runAs(visitor, `select * from ${table}`)).rejects.toThrow(
       "permission denied",
@@ -102,25 +117,106 @@ describe("an account without the owner mark", () => {
   });
 
   // Postgres hides the rows instead of refusing the query
-  it.each(CHANGE_MARK)("changes nothing with: %s", async (query) => {
-    expect((await runAs(otherAccount, query)).affectedRows).toBe(0);
+  it.each([...CHANGE_MARK, ...MARK_GIG.slice(1)])(
+    "changes nothing with: %s",
+    async (query) => {
+      expect((await runAs(otherAccount, query)).affectedRows).toBe(0);
+    },
+  );
+
+  it("can't mark a gig, or see which are marked", async () => {
+    await expect(runAs(otherAccount, MARK_GIG[0])).rejects.toThrow(
+      "row-level security",
+    );
+    await expect(
+      runAs(otherAccount, "select lineup.is_marked(1)"),
+    ).rejects.toThrow("permission denied");
+    const { rows } = await runAs(
+      otherAccount,
+      "select * from lineup.gig_marks",
+    );
+    expect(rows).toEqual([]);
+  });
+});
+
+describe("a gig kept for its mark", () => {
+  const LAST_NIGHT = addDays(tonight(), -1);
+
+  /** Counts what someone can see of the gig after a change to it. */
+  async function visibleAfter(change: string, person: Person) {
+    const counts = `select
+      (select count(*)::int from lineup.gigs) as gigs,
+      (select count(*)::int from lineup.gig_artists) as places,
+      (select count(*)::int from lineup.venues) as venues`;
+    return db.transaction(async (tx) => {
+      await tx.query(change);
+      await tx.query("select set_config('request.jwt.claims', $1, true)", [
+        JSON.stringify(person.claims),
+      ]);
+      await tx.exec(`set local role ${person.role}`);
+      const { rows } = await tx.query(counts);
+      await tx.rollback();
+      return rows[0];
+    });
+  }
+
+  describe.each([
+    ["has passed", `update lineup.gigs set night = '${LAST_NIGHT}'`],
+    ["is no longer listed", "update lineup.gigs set listed = false"],
+  ])("that %s", (_, change) => {
+    it.each([
+      ["a visitor", visitor],
+      ["another account", otherAccount],
+    ])("is hidden from %s, line-up included", async (_, person) => {
+      expect(await visibleAfter(change, person)).toEqual({
+        gigs: 0,
+        places: 0,
+        venues: 1,
+      });
+    });
+
+    it("is there for the owner", async () => {
+      expect(await visibleAfter(change, owner)).toEqual({
+        gigs: 1,
+        places: 1,
+        venues: 1,
+      });
+    });
+  });
+
+  it("only shows its venue to the owner once that's off the list", async () => {
+    const change = "update lineup.venues set listed = false";
+    expect(await visibleAfter(change, visitor)).toMatchObject({ venues: 0 });
+    expect(await visibleAfter(change, otherAccount)).toMatchObject({
+      venues: 0,
+    });
+    expect(await visibleAfter(change, owner)).toMatchObject({ venues: 1 });
   });
 });
 
 describe("the owner", () => {
-  it.each([ADD_MARK, ...CHANGE_MARK])("can run: %s", async (query) => {
-    expect((await runAs(owner, query)).affectedRows).toBe(1);
-  });
+  it.each([ADD_MARK, ...CHANGE_MARK, ...MARK_GIG])(
+    "can run: %s",
+    async (query) => {
+      expect((await runAs(owner, query)).affectedRows).toBe(1);
+    },
+  );
 
-  it.each(CHANGE_LISTINGS)("can't run: %s", async (query) => {
-    await expect(runAs(owner, query)).rejects.toThrow("permission denied");
-  });
+  it.each([...CHANGE_LISTINGS, "delete from lineup.gigs"])(
+    "can't run: %s",
+    async (query) => {
+      await expect(runAs(owner, query)).rejects.toThrow("permission denied");
+    },
+  );
 
-  it("can't use a mark that doesn't exist", async () => {
-    await expect(
-      runAs(owner, "update lineup.artist_marks set mark = 'maybe'"),
-    ).rejects.toThrow("artist_marks_mark_check");
-  });
+  it.each(["artist_marks", "gig_marks"])(
+    "can't use a mark %s doesn't have",
+    async (table) => {
+      await expect(
+        runAs(owner, `update lineup.${table} set mark = 'maybe'`),
+      ).rejects.toThrow(`${table}_mark_check`);
+    },
+  );
 });
 
 describe("the daily job", () => {
@@ -128,9 +224,17 @@ describe("the daily job", () => {
     expect((await runAs(dailyJob, query)).affectedRows).toBe(1);
   });
 
-  it("takes a gig's line-up away with the gig", async () => {
+  it("deletes nothing when the gig is marked", async () => {
+    const { affectedRows } = await runAs(dailyJob, "delete from lineup.gigs");
+    expect(affectedRows).toBe(0);
+  });
+
+  it("takes an unmarked gig's line-up away with the gig", async () => {
     const { rows } = await runAs(
       dailyJob,
+      "reset role",
+      "delete from lineup.gig_marks",
+      "set local role lineup_job",
       "delete from lineup.gigs",
       "select * from lineup.gig_artists",
     );
@@ -139,8 +243,10 @@ describe("the daily job", () => {
 
   it.each([
     "select * from lineup.artist_marks",
+    "select * from lineup.gig_marks",
     ADD_MARK,
     ...CHANGE_MARK,
+    ...MARK_GIG,
     "delete from lineup.artists",
   ])("can't run: %s", async (query) => {
     await expect(runAs(dailyJob, query)).rejects.toThrow("permission denied");

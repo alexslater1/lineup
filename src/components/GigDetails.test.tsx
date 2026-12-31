@@ -8,6 +8,7 @@ const VENUE: Venue = {
   id: "foundry",
   name: "The Foundry",
   listingsUrl: "https://example.com/foundry",
+  listed: true,
 };
 
 const GIG: Gig = {

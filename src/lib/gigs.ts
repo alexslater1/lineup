@@ -4,6 +4,7 @@ export interface Venue {
   id: string;
   name: string;
   listingsUrl: string;
+  listed: boolean; // false once it's only kept for a marked gig
 }
 
 export interface Artist {
@@ -35,7 +36,10 @@ export interface VenueWeek {
   gigs: Gig[];
 }
 
-/** Each venue's gigs from `first` to `last`, with the venues in name order. */
+/**
+ * Each venue's gigs from `first` to `last`, with the venues in name order. One
+ * no longer listed is left out unless it has a gig then.
+ */
 export function gigsByVenue(
   venues: Venue[],
   gigs: Gig[],
@@ -48,7 +52,8 @@ export function gigsByVenue(
     .map((venue) => ({
       venue,
       gigs: shown.filter(({ venueId }) => venueId === venue.id),
-    }));
+    }))
+    .filter(({ venue, gigs }) => venue.listed || gigs.length > 0);
 }
 
 function sortName({ name }: Venue): string {
