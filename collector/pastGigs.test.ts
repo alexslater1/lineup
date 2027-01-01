@@ -15,7 +15,7 @@ const CLUB_NIGHT: Bill = {
   venue: "The Old Granary",
   city: "Leeds",
   title: null,
-  acts: [{ name: "Pale Kites" }, { name: "The Tin Harbour" }],
+  acts: [{ name: "The Tin Harbour" }, { name: "Pale Kites" }],
   foundOn: { url: "https://example.com/setlist/1" },
 };
 const FESTIVAL: Bill = {
@@ -47,7 +47,7 @@ function diary() {
 }
 
 describe("importing past gigs", () => {
-  it("adds each gig with its line-up", async () => {
+  it("adds each gig with its headliner first", async () => {
     const counts = await importPastGigs(query, [CLUB_NIGHT, FESTIVAL]);
 
     expect(counts).toEqual({ added: 2, alreadyThere: 0, missing: 0 });

@@ -8,7 +8,7 @@ export interface Bill {
   venue: string;
   city: string;
   title: string | null; // only for a festival
-  acts: { name: string }[]; // headliner first
+  acts: { name: string }[]; // in the order they played, so headliner last
   foundOn: { url: string } | null; // its page on setlist.fm
 }
 
@@ -47,7 +47,7 @@ export async function importPastGigs(
         city: bill.city,
         title: bill.title,
         setlistUrl: bill.foundOn?.url ?? null,
-        artists: bill.acts.map(({ name }) => ({
+        artists: bill.acts.toReversed().map(({ name }) => ({
           name,
           matchName: matchKey(name),
         })),
