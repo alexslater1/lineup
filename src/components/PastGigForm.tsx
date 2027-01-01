@@ -8,6 +8,7 @@ import {
   venueSuggestions,
   type DiaryGig,
 } from "../lib/diary.ts";
+import { LineupEditor } from "./LineupEditor.tsx";
 import "../styles/form.css";
 
 const RATINGS = [10, 9, 8, 7, 6, 5, 4, 3, 2, 1];
@@ -127,14 +128,7 @@ export function PastGigForm({
         Festival name, if it was one
         <input name="title" defaultValue={gig?.title ?? ""} />
       </label>
-      <label>
-        Artists, one per line, headliner first
-        <textarea
-          name="artists"
-          rows={6}
-          defaultValue={gig?.artists.map(({ name }) => name).join("\n")}
-        />
-      </label>
+      <LineupEditor artists={gig?.artists.map(({ name }) => name) ?? []} />
       <label>
         Rating
         <select name="rating" defaultValue={gig?.rating ?? ""}>

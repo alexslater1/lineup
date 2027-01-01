@@ -68,7 +68,7 @@ export function readDiaryForm(form: FormData, sourceId: string): DiaryEntry {
     venue: text("venue"),
     city: text("city") || null,
     title: text("title") || null,
-    artists: readArtists(text("artists")),
+    artists: readArtists(form),
   };
 }
 

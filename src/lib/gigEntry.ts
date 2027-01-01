@@ -17,13 +17,13 @@ export interface GigEntry {
   artists: string[]; // headliner first
 }
 
-/** Reads the form for adding a gig. Artists are one to a line. */
+/** Reads the form for adding a gig. */
 export function readGigForm(form: FormData, sourceId: string): GigEntry {
   const text = (name: string) => String(form.get(name) ?? "").trim();
   const day = text("day");
   const time = text("time");
   const price = text("price");
-  const artists = readArtists(text("artists"));
+  const artists = readArtists(form);
   return {
     sourceId,
     venueId: text("venue"),
@@ -36,11 +36,11 @@ export function readGigForm(form: FormData, sourceId: string): GigEntry {
   };
 }
 
-/** The names in a box of artists, one to a line. */
-export function readArtists(text: string): string[] {
-  return text
-    .split("\n")
-    .map((name) => name.trim())
+/** The artists in a form that has a field for each, leaving out empty ones. */
+export function readArtists(form: FormData): string[] {
+  return form
+    .getAll("artist")
+    .map((name) => String(name).trim())
     .filter(Boolean);
 }
 
@@ -64,6 +64,5 @@ export function gigFormValues(gig: Gig) {
     time: start?.time ?? "",
     price: gig.priceFrom === null ? "" : (gig.priceFrom / 100).toFixed(2),
     ticketUrl: gig.ticketUrl ?? "",
-    artists: gig.artists.map(({ name }) => name).join("\n"),
   };
 }

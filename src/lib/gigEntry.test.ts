@@ -2,7 +2,10 @@ import { describe, expect, it } from "vitest";
 import { artistsWhoLeft, gigFormValues, readGigForm } from "./gigEntry.ts";
 import type { Gig } from "./gigs.ts";
 
-function form(changes: Record<string, string> = {}): FormData {
+function form(
+  changes: Record<string, string> = {},
+  artists = ["Mara Quill"],
+): FormData {
   const data = new FormData();
   const fields = {
     venue: "foundry",
@@ -10,17 +13,17 @@ function form(changes: Record<string, string> = {}): FormData {
     time: "19:30",
     price: "",
     ticketUrl: "",
-    artists: "Mara Quill",
     ...changes,
   };
   for (const [name, value] of Object.entries(fields)) data.set(name, value);
+  for (const artist of artists) data.append("artist", artist);
   return data;
 }
 
 describe("readGigForm", () => {
-  it("takes one artist from each line, skipping blank ones", () => {
-    const artists = "Mara Quill \r\n\r\n  Oak, Ash & Elm\r\n";
-    expect(readGigForm(form({ artists }), "a")).toMatchObject({
+  it("takes an artist from each field, skipping empty ones", () => {
+    const artists = ["Mara Quill ", " ", "Oak, Ash & Elm", ""];
+    expect(readGigForm(form({}, artists), "a")).toMatchObject({
       title: "Mara Quill, Oak, Ash & Elm",
       artists: ["Mara Quill", "Oak, Ash & Elm"],
     });
@@ -95,7 +98,9 @@ describe("gigFormValues", () => {
         instagramUrl: null,
       })),
     };
-    expect(readGigForm(form(gigFormValues(gig)), "a")).toEqual({
+    expect(
+      readGigForm(form(gigFormValues(gig), ["Mara Quill", "Nettle"]), "a"),
+    ).toEqual({
       sourceId: "a",
       venueId: "foundry",
       night: "2027-07-08",

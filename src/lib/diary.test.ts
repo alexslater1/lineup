@@ -75,9 +75,10 @@ describe("diaryEntry", () => {
 });
 
 describe("readDiaryForm", () => {
-  function form(fields: Record<string, string>): FormData {
+  function form(fields: Record<string, string>, artists: string[]): FormData {
     const data = new FormData();
     for (const [name, value] of Object.entries(fields)) data.set(name, value);
+    for (const artist of artists) data.append("artist", artist);
     return data;
   }
 
@@ -87,9 +88,9 @@ describe("readDiaryForm", () => {
       venue: " Saltmarsh Farm ",
       city: "Whitstable ",
       title: " Saltmarsh Weekender",
-      artists: "Mara Quill\r\n\r\n Oak, Ash & Elm ",
     };
-    expect(readDiaryForm(form(fields), "a")).toEqual({
+    const artists = ["Mara Quill", "", " Oak, Ash & Elm "];
+    expect(readDiaryForm(form(fields, artists), "a")).toEqual({
       sourceId: "a",
       night: "2024-08-24",
       venue: "Saltmarsh Farm",
@@ -105,9 +106,8 @@ describe("readDiaryForm", () => {
       venue: "The Foundry",
       city: " ",
       title: "",
-      artists: "Nettle",
     };
-    expect(readDiaryForm(form(fields), "a")).toMatchObject({
+    expect(readDiaryForm(form(fields, ["Nettle"]), "a")).toMatchObject({
       city: null,
       title: null,
     });

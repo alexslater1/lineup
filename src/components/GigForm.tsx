@@ -3,6 +3,7 @@ import { deleteGig, saveGig } from "../data/gigs.ts";
 import { tonight } from "../lib/dates.ts";
 import { gigFormValues, readGigForm, type GigEntry } from "../lib/gigEntry.ts";
 import { venuesByName, type Gig, type Venue } from "../lib/gigs.ts";
+import { LineupEditor } from "./LineupEditor.tsx";
 import "../styles/form.css";
 
 interface GigFormProps {
@@ -92,15 +93,7 @@ export function GigForm({ gig, venues, onSaved, onDeleted }: GigFormProps) {
         Start time, if known
         <input type="time" name="time" defaultValue={values?.time} />
       </label>
-      <label>
-        Artists, one per line, headliner first
-        <textarea
-          name="artists"
-          rows={4}
-          defaultValue={values?.artists}
-          required
-        />
-      </label>
+      <LineupEditor artists={gig?.artists.map(({ name }) => name) ?? []} />
       <label>
         Price in pounds, if known
         <input

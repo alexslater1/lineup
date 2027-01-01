@@ -1,0 +1,58 @@
+.lineup-editor {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.lineup-editor legend {
+  margin-bottom: 4px;
+  padding: 0;
+  color: var(--ink-2);
+}
+
+.lineup-editor ol {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.lineup-editor li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) repeat(3, 36px);
+  gap: 4px;
+}
+
+.lineup-editor li button {
+  border-color: var(--border);
+  color: var(--ink);
+  font-size: 18px;
+  font-weight: 400;
+}
+
+.lineup-editor li p {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 12px;
+  margin: 0;
+  color: var(--ink-2);
+  font-size: 13px;
+}
+
+.lineup-editor li p:empty {
+  display: none;
+}
+
+.lineup-editor .new {
+  color: var(--accent-text);
+}
+
+.lineup-editor .add {
+  width: 100%;
+  border-color: var(--border);
+  color: var(--ink);
+  font-weight: 400;
+}
