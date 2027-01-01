@@ -10,6 +10,7 @@ export interface KnownArtist {
 export interface LineupRow {
   id: number; // only tells the lines apart while the form is open
   name: string;
+  seen: boolean;
 }
 
 const MOST_SUGGESTIONS = 8;

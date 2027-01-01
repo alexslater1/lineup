@@ -1,4 +1,4 @@
-import { withAddress, withNames } from "../lib/export.ts";
+import { withAddress, withMissed, withNames } from "../lib/export.ts";
 import { BY_HAND } from "../lib/gigEntry.ts";
 import type { GigMark, Mark } from "../lib/marks.ts";
 import { loadDiary } from "./diary.ts";
@@ -57,7 +57,7 @@ export async function loadExport(): Promise<string> {
       gigMarks: gigMarks.map(withNames),
       spotifyPages: spotifyPages.map(withAddress),
       gigsAddedByHand: gigsAddedByHand.map(withNames),
-      diary: diary.map(withNames),
+      diary: diary.map(withMissed),
     },
     null,
     2,

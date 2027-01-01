@@ -128,7 +128,7 @@ export function PastGigForm({
         Festival name, if it was one
         <input name="title" defaultValue={gig?.title ?? ""} />
       </label>
-      <LineupEditor artists={gig?.artists.map(({ name }) => name) ?? []} />
+      <LineupEditor artists={gig?.artists ?? []} asksSeen />
       <label>
         Rating
         <select name="rating" defaultValue={gig?.rating ?? ""}>

@@ -25,10 +25,11 @@ const TOP = 10;
 /** The most that can be added to the top 10 for tying with the last of it. */
 const EXTRA_TIES = 5;
 
-/** Every artist in the diary, most seen first. */
+/** Every artist the owner has seen, by how many times. */
 export function artistTallies(gigs: DiaryGig[]): Tally[] {
   const byId = new Map<number, Tally>();
-  for (const { id, name } of gigs.flatMap(({ artists }) => artists)) {
+  for (const { id, name, seen } of gigs.flatMap(({ artists }) => artists)) {
+    if (!seen) continue;
     const tally = byId.get(id);
     if (tally) tally.gigs++;
     else byId.set(id, { name, city: null, gigs: 1 });

@@ -43,6 +43,26 @@
   color: var(--accent-text);
 }
 
+.pending-gigs summary {
+  padding: 8px 0;
+  color: var(--accent-text);
+  cursor: pointer;
+}
+
+.pending-gigs label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+}
+
+.pending-gigs label input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+}
+
 .pending-gigs .answers {
   display: flex;
   gap: 8px;

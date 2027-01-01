@@ -20,13 +20,20 @@ import "../styles/lineup-editor.css";
 
 interface LineupEditorProps {
   /** Who is on the bill to start with, headliner first. */
-  artists: string[];
+  artists: { name: string; seen?: boolean }[];
+  /** Whether to ask who was missed, which only makes sense for a past gig. */
+  asksSeen?: boolean;
 }
 
-/** The part of a gig's form that lists its artists, each in an "artist" field. */
-export function LineupEditor({ artists }: LineupEditorProps) {
+/**
+ * The part of a gig's form that lists its artists, each in an "artist" field.
+ * Ticking "Didn't see" adds a "missed" field with their place, from 0.
+ */
+export function LineupEditor({ artists, asksSeen }: LineupEditorProps) {
   const [rows, setRows] = useState<LineupRow[]>(() =>
-    (artists.length > 0 ? artists : [""]).map((name, id) => ({ id, name })),
+    (artists.length > 0 ? artists : [{ name: "" }]).map(
+      ({ name, seen = true }, id) => ({ id, name, seen }),
+    ),
   );
   const nextId = useRef(rows.length);
   // The row to put the cursor in when it appears
@@ -41,20 +48,24 @@ export function LineupEditor({ artists }: LineupEditorProps) {
     );
   }, []);
 
-  function insert(index: number, names: string[]) {
-    const added = names.map((name) => ({ id: nextId.current++, name }));
-    setRows(rows.toSpliced(index, 0, ...added));
-    setAddedId(added[added.length - 1].id);
+  function newRow(name: string): LineupRow {
+    return { id: nextId.current++, name, seen: true };
   }
 
-  function rename(index: number, name: string) {
-    setRows(rows.with(index, { ...rows[index], name }));
+  function addAt(index: number) {
+    const added = newRow("");
+    setRows(rows.toSpliced(index, 0, added));
+    setAddedId(added.id);
+  }
+
+  function change(index: number, changes: Partial<LineupRow>) {
+    setRows(rows.with(index, { ...rows[index], ...changes }));
   }
 
   function addOnEnter(event: KeyboardEvent, index: number) {
     if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
     event.preventDefault(); // it would save the form
-    if (rows[index].name.trim()) insert(index + 1, [""]);
+    if (rows[index].name.trim()) addAt(index + 1);
   }
 
   /** Gives each line of a pasted line-up its own row. */
@@ -62,23 +73,24 @@ export function LineupEditor({ artists }: LineupEditorProps) {
     const names = namesInLines(event.clipboardData.getData("text"));
     if (names.length < 2) return;
     event.preventDefault();
-    const pasted = names.map((name) => ({ id: nextId.current++, name }));
     const replaced = rows[index].name.trim() ? 0 : 1;
-    setRows(rows.toSpliced(index + 1 - replaced, replaced, ...pasted));
+    setRows(
+      rows.toSpliced(index + 1 - replaced, replaced, ...names.map(newRow)),
+    );
   }
 
   return (
     <fieldset className="lineup-editor">
       <legend>Artists, headliner first</legend>
       <ol>
-        {rows.map(({ id, name }, index) => (
-          <li key={id}>
+        {rows.map(({ id, name, seen }, index) => (
+          <li key={id} className={seen ? undefined : "missed"}>
             <ArtistInput
               label={index === 0 ? "Headliner" : `Artist ${index + 1}`}
               name={name}
               known={known}
               autoFocus={id === addedId}
-              onChange={(name) => rename(index, name)}
+              onChange={(name) => change(index, { name })}
               onKeyDown={(event) => addOnEnter(event, index)}
               onPaste={(event) => pasteLines(event, index)}
             />
@@ -105,20 +117,31 @@ export function LineupEditor({ artists }: LineupEditorProps) {
             >
               ×
             </button>
-            <p>
+            <div className="about">
               {index === 0 && <span>Headliner</span>}
               {known && isNewArtist(known, name) && (
                 <span className="new">New artist, so check the spelling</span>
               )}
-            </p>
+              {asksSeen && (
+                <label>
+                  <input
+                    type="checkbox"
+                    name="missed"
+                    aria-label={`Didn't see ${name || "this artist"}`}
+                    value={index}
+                    checked={!seen}
+                    onChange={(event) =>
+                      change(index, { seen: !event.target.checked })
+                    }
+                  />
+                  Didn't see
+                </label>
+              )}
+            </div>
           </li>
         ))}
       </ol>
-      <button
-        className="add"
-        type="button"
-        onClick={() => insert(rows.length, [""])}
-      >
+      <button className="add" type="button" onClick={() => addAt(rows.length)}>
         Add an artist
       </button>
     </fieldset>

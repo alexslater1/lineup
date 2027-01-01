@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { exportName, withAddress, withNames } from "./export.ts";
+import { exportName, withAddress, withMissed, withNames } from "./export.ts";
 
 describe("withNames", () => {
   it("names the artists in order and keeps the rest of the gig", () => {
@@ -15,6 +15,20 @@ describe("withNames", () => {
       night: "2025-06-14",
       note: "Lost my hat.",
       artists: ["Nettle", "Mara Quill"],
+    });
+  });
+});
+
+describe("withMissed", () => {
+  it("keeps the whole line-up and says who was missed", () => {
+    const artists = [
+      { name: "Nettle", seen: true },
+      { name: "Mara Quill", seen: false },
+    ];
+    expect(withMissed({ night: "2025-06-14", artists })).toEqual({
+      night: "2025-06-14",
+      artists: ["Nettle", "Mara Quill"],
+      didntSee: ["Mara Quill"],
     });
   });
 });

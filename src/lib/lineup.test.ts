@@ -64,6 +64,7 @@ describe("moveRow", () => {
     const rows = ["Nettle", "Élan", "Mara Quill"].map((name, id) => ({
       id,
       name,
+      seen: true,
     }));
     const names = (moved: typeof rows) => moved.map(({ name }) => name);
     expect(names(moveRow(rows, 2, -1))).toEqual([

@@ -46,13 +46,15 @@ The Diary link in the top bar lists the gigs I've been to, year by year with the
 
 When I'm logged in, I can add a past gig with its date, venue and artists, plus the city and a festival's name if there is one. It suggests venues and artists already in the diary or the calendar, but takes any name, and says when an artist would be new so that a misspelling stands out. Any gig in the diary can be edited or deleted, including the ones brought in. Editing one keeps its setlist.fm link.
 
+Everyone on a line-up counts as seen unless I tick "Didn't see" next to them. They stay on the gig, listed apart, but don't count in the stats.
+
 The same form takes a rating out of 10 and a note, and I can leave out either. Anyone can see the ratings. The notes are private: the database only gives them to me.
 
-A gig never goes in by itself. Once one I marked as going has passed, I say "I went" or "I didn't go" in the list of past gigs. Only its night, venue and artists are copied to the diary, and either answer takes the mark off, so the nightly job removes the listing. One I added by hand stays in the database, but no longer shows.
+A gig never goes in by itself. Once one I marked as going has passed, I say "I went" or "I didn't go" in the list of past gigs, and can tick anyone I missed. Only its night, venue and artists are copied to the diary, and either answer takes the mark off, so the nightly job removes the listing. One I added by hand stays in the database, but no longer shows.
 
 ## Stats
 
-The Stats link at the top of the diary shows how many gigs, artists and venues are in it, the artists I've seen most, the venues I've been to most, a bar for each year's gigs, and the 10 I rated highest. Support acts and festival sets count. It's worked out in the browser from the diary, so a correction there shows here too. Anyone can see it.
+The Stats link at the top of the diary shows how many gigs, artists and venues are in it, the artists I've seen most, the venues I've been to most, a bar for each year's gigs, and the 10 I rated highest. Support acts and festival sets count, apart from any I didn't see. It's worked out in the browser from the diary, so a correction there shows here too. Anyone can see it.
 
 A venue spelled two ways counts once, but one that has changed its name counts as two.
 

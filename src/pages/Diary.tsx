@@ -91,13 +91,14 @@ export function Diary({ gigId, adding, editable }: DiaryProps) {
 }
 
 function PastGig({ gig, editable }: { gig: DiaryGig; editable: boolean }) {
-  const { name, others } = billing(gig);
+  const { name, others, missed } = billing(gig);
   return (
     <li>
       <time dateTime={gig.night}>{shortDate(gig.night)}</time>
       <div className="details">
         <h3>{name}</h3>
         {others.length > 0 && <p>{others.join(", ")}</p>}
+        {missed.length > 0 && <p>Didn't see {missed.join(", ")}</p>}
         <p>{[gig.venue, gig.city].filter(Boolean).join(", ")}</p>
         {gig.note && <p className="note">{gig.note}</p>}
         {gig.setlistUrl && (

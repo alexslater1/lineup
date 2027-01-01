@@ -9,9 +9,9 @@ import {
   type Tally,
 } from "./stats.ts";
 
-const MARA = { id: 1, name: "Mara Quill" };
-const NETTLE = { id: 2, name: "Nettle" };
-const PINES = { id: 3, name: "Hollow Pines" };
+const MARA = { id: 1, name: "Mara Quill", seen: true };
+const NETTLE = { id: 2, name: "Nettle", seen: true };
+const PINES = { id: 3, name: "Hollow Pines", seen: true };
 
 function gig(change: Partial<DiaryGig>): DiaryGig {
   return {
@@ -39,6 +39,16 @@ describe("artistTallies", () => {
       { name: "Nettle", city: null, gigs: 3 },
       { name: "Mara Quill", city: null, gigs: 2 },
       { name: "Hollow Pines", city: null, gigs: 1 },
+    ]);
+  });
+
+  it("leaves out anyone who was missed", () => {
+    const gigs = [
+      gig({ artists: [MARA, { ...NETTLE, seen: false }] }),
+      gig({ artists: [{ ...MARA, seen: false }] }),
+    ];
+    expect(artistTallies(gigs)).toEqual([
+      { name: "Mara Quill", city: null, gigs: 1 },
     ]);
   });
 

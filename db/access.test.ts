@@ -463,6 +463,26 @@ describe("a gig in the diary", () => {
     ]);
   });
 
+  it("remembers who was missed, and takes anyone else as seen", async () => {
+    const missed = (seen: boolean) =>
+      SAVE_DIARY_GIG.replace(
+        '"matchName":"maraquill"',
+        `"matchName":"maraquill","seen":${seen}`,
+      );
+    const readSeen = `select name, seen from lineup.diary_artists
+      join lineup.artists on artists.id = artist_id
+      join lineup.diary_gigs on diary_gigs.id = gig_id
+      where source_id = 'd2' order by position`;
+
+    expect((await runAs(owner, missed(false), readSeen)).rows).toEqual([
+      { name: "Ines Calder", seen: true },
+      { name: "Mara Quill", seen: false },
+    ]);
+    expect(
+      (await runAs(owner, missed(false), missed(true), readSeen)).rows,
+    ).toMatchObject([{ seen: true }, { seen: true }]);
+  });
+
   it("takes its line-up and note away when it's deleted", async () => {
     const { rows } = await runAs(
       owner,

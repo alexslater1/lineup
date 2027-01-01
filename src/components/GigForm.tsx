@@ -93,7 +93,7 @@ export function GigForm({ gig, venues, onSaved, onDeleted }: GigFormProps) {
         Start time, if known
         <input type="time" name="time" defaultValue={values?.time} />
       </label>
-      <LineupEditor artists={gig?.artists.map(({ name }) => name) ?? []} />
+      <LineupEditor artists={gig?.artists ?? []} />
       <label>
         Price in pounds, if known
         <input

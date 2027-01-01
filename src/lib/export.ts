@@ -5,6 +5,14 @@ export function withNames<T extends { artists: { name: string }[] }>(gig: T) {
   return { ...gig, artists: gig.artists.map(({ name }) => name) };
 }
 
+/** A past gig with its artists' names, and the names of any the owner missed. */
+export function withMissed<
+  T extends { artists: { name: string; seen: boolean }[] },
+>(gig: T) {
+  const missed = gig.artists.filter(({ seen }) => !seen);
+  return { ...withNames(gig), didntSee: missed.map(({ name }) => name) };
+}
+
 /** A chosen page with its address, or null if the artist isn't on Spotify. */
 export function withAddress<T extends { spotifyId: string | null }>({
   spotifyId,

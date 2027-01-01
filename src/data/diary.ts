@@ -12,7 +12,7 @@ import { loadPages } from "./pages.ts";
 import { supabase } from "./supabase.ts";
 
 const GIG_COLUMNS =
-  "id, sourceId:source_id, night, venue, city, title, rating, setlistUrl:setlist_url, artists:diary_artists(...artists(id, name))";
+  "id, sourceId:source_id, night, venue, city, title, rating, setlistUrl:setlist_url, artists:diary_artists(seen, ...artists(id, name))";
 
 /**
  * Every gig in the diary, latest first. Only the owner can ask for the notes,
@@ -37,10 +37,15 @@ export function loadDiary(withNotes: boolean): Promise<DiaryGig[]> {
 
 /**
  * Adds a gig from the calendar to the diary. One that's already there is left
- * alone, as it may have been corrected since. False if it couldn't.
+ * alone, as it may have been corrected since. `missed` has the IDs of artists
+ * the owner didn't see. False if it couldn't.
  */
-export async function addToDiary(gig: Gig, venue: Venue): Promise<boolean> {
-  const entry = diaryEntry(gig, venue);
+export async function addToDiary(
+  gig: Gig,
+  venue: Venue,
+  missed: number[],
+): Promise<boolean> {
+  const entry = diaryEntry(gig, venue, missed);
   const { data: saved, error } = await supabase
     .from("diary_gigs")
     .select("id")
@@ -56,8 +61,9 @@ export async function addToDiary(gig: Gig, venue: Venue): Promise<boolean> {
 
 /** Saves an entry and returns its ID, or null if it couldn't. */
 async function saveEntry(entry: DiaryEntry): Promise<number | null> {
-  const artists = entry.artists.map((name) => ({
+  const artists = entry.artists.map(({ name, seen }) => ({
     name,
+    seen,
     matchName: matchKey(name),
   }));
   const { data: id, error } = await supabase.rpc("save_diary_gig", {
@@ -88,12 +94,15 @@ async function removeWhoLeft(id: number, entry: DiaryEntry): Promise<boolean> {
     .from("diary_artists")
     .select("...artists(id, name)")
     .eq("gig_id", id)
-    .overrideTypes<DiaryGig["artists"], { merge: false }>();
+    .overrideTypes<{ id: number; name: string }[], { merge: false }>();
   if (error) {
     console.error(error);
     return false;
   }
-  const left = artistsWhoLeft(bill, entry.artists);
+  const left = artistsWhoLeft(
+    bill,
+    entry.artists.map(({ name }) => name),
+  );
   if (left.length === 0) return true;
 
   const { error: removeError } = await supabase

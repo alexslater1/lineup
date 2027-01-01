@@ -93,8 +93,8 @@ export function Calendar({
   }
 
   // The mark goes last, so a gig stays in the list until the rest is done
-  async function confirmWent(gig: Gig, venue: Venue) {
-    if (!(await addToDiary(gig, venue))) {
+  async function confirmWent(gig: Gig, venue: Venue, missed: number[]) {
+    if (!(await addToDiary(gig, venue, missed))) {
       return "Couldn't save that. Check your connection and try again.";
     }
     return changeGigMark(gig.id, null);

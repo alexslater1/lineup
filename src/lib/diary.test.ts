@@ -21,15 +21,15 @@ function gig(change: Partial<DiaryGig>): DiaryGig {
     rating: null,
     setlistUrl: null,
     artists: [
-      { id: 1, name: "Mara Quill" },
-      { id: 2, name: "Nettle" },
+      { id: 1, name: "Mara Quill", seen: true },
+      { id: 2, name: "Nettle", seen: true },
     ],
     ...change,
   };
 }
 
 describe("diaryEntry", () => {
-  it("keeps only the night, venue and artists", () => {
+  it("keeps only the night, venue, artists and who was missed", () => {
     const venue: Venue = {
       id: "foundry",
       name: "The Foundry",
@@ -63,13 +63,16 @@ describe("diaryEntry", () => {
         instagramUrl: null,
       })),
     };
-    expect(diaryEntry(listing, venue)).toEqual({
+    expect(diaryEntry(listing, venue, [1])).toEqual({
       sourceId: "lineup:12",
       night: "2027-03-05",
       venue: "The Foundry",
       city: null,
       title: null,
-      artists: ["Mara Quill", "The Tin Harbour"],
+      artists: [
+        { name: "Mara Quill", seen: true },
+        { name: "The Tin Harbour", seen: false },
+      ],
     });
   });
 });
@@ -96,8 +99,21 @@ describe("readDiaryForm", () => {
       venue: "Saltmarsh Farm",
       city: "Whitstable",
       title: "Saltmarsh Weekender",
-      artists: ["Mara Quill", "Oak, Ash & Elm"],
+      artists: [
+        { name: "Mara Quill", seen: true },
+        { name: "Oak, Ash & Elm", seen: true },
+      ],
     });
+  });
+
+  it("knows who was missed when there's an empty field above them", () => {
+    const data = form({}, ["Mara Quill", "", "Nettle", "Élan"]);
+    data.append("missed", "2");
+    expect(readDiaryForm(data, "a").artists).toEqual([
+      { name: "Mara Quill", seen: true },
+      { name: "Nettle", seen: false },
+      { name: "Élan", seen: true },
+    ]);
   });
 
   it("leaves out a city or festival that's blank", () => {
@@ -168,6 +184,25 @@ describe("billing", () => {
     expect(billing(gig({}))).toEqual({
       name: "Mara Quill",
       others: ["Nettle"],
+      missed: [],
+    });
+  });
+
+  it("lists anyone missed apart, and keeps a missed headliner's name", () => {
+    const artists = ["Mara Quill", "Nettle", "Élan"].map((name, id) => ({
+      id,
+      name,
+      seen: name === "Nettle",
+    }));
+    expect(billing(gig({ artists }))).toEqual({
+      name: "Mara Quill",
+      others: ["Nettle"],
+      missed: ["Mara Quill", "Élan"],
+    });
+    expect(billing(gig({ artists, title: "Saltmarsh Weekender" }))).toEqual({
+      name: "Saltmarsh Weekender",
+      others: ["Nettle"],
+      missed: ["Mara Quill", "Élan"],
     });
   });
 
@@ -175,6 +210,7 @@ describe("billing", () => {
     expect(billing(gig({ title: "Saltmarsh Weekender" }))).toEqual({
       name: "Saltmarsh Weekender",
       others: ["Mara Quill", "Nettle"],
+      missed: [],
     });
   });
 
@@ -182,6 +218,7 @@ describe("billing", () => {
     expect(billing(gig({ artists: [] }))).toEqual({
       name: "The Old Granary",
       others: [],
+      missed: [],
     });
   });
 });

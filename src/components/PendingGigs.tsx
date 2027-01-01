@@ -7,8 +7,11 @@ interface PendingGigsProps {
   /** In date order. */
   gigs: Gig[];
   venues: Venue[];
-  /** Moves a gig to the diary, or returns a message saying why it couldn't. */
-  onWent(gig: Gig, venue: Venue): Promise<string | null>;
+  /**
+   * Moves a gig to the diary, or returns a message saying why it couldn't.
+   * `missed` has the IDs of artists the owner didn't see.
+   */
+  onWent(gig: Gig, venue: Venue, missed: number[]): Promise<string | null>;
   /** Takes a gig off the list, or returns a message saying why it couldn't. */
   onMissed(gig: Gig): Promise<string | null>;
 }
@@ -43,7 +46,7 @@ export function PendingGigs({
                 key={gig.id}
                 gig={gig}
                 venue={venue}
-                onWent={() => onWent(gig, venue)}
+                onWent={(missed) => onWent(gig, venue, missed)}
                 onMissed={() => onMissed(gig)}
               />
             )
@@ -57,12 +60,13 @@ export function PendingGigs({
 interface PendingGigProps {
   gig: Gig;
   venue: Venue;
-  onWent(): Promise<string | null>;
+  onWent(missed: number[]): Promise<string | null>;
   onMissed(): Promise<string | null>;
 }
 
 function PendingGig({ gig, venue, onWent, onMissed }: PendingGigProps) {
   const [problem, setProblem] = useState<string | null>(null);
+  const [missed, setMissed] = useState<number[]>([]);
   const [saving, setSaving] = useState(false);
   const [headliner, ...supports] = gig.artists.map(({ name }) => name);
   const name = headliner ?? gig.title;
@@ -91,6 +95,29 @@ function PendingGig({ gig, venue, onWent, onMissed }: PendingGigProps) {
       <p>
         {longDate(gig.night)}, {venue.name}
       </p>
+      {supports.length > 0 && (
+        <details>
+          <summary>Didn't see everyone?</summary>
+          <p>Tick anyone you missed, then say you went.</p>
+          {gig.artists.map((artist) => (
+            <label key={artist.id}>
+              <input
+                type="checkbox"
+                disabled={saving}
+                checked={missed.includes(artist.id)}
+                onChange={(event) =>
+                  setMissed(
+                    event.target.checked
+                      ? [...missed, artist.id]
+                      : missed.filter((id) => id !== artist.id),
+                  )
+                }
+              />
+              {artist.name}
+            </label>
+          ))}
+        </details>
+      )}
       <div
         className="answers"
         role="group"
@@ -102,7 +129,7 @@ function PendingGig({ gig, venue, onWent, onMissed }: PendingGigProps) {
           onClick={(event) => {
             // The next gig moves up once this one is saved, so the second
             // press of a double one would land on that
-            if (event.detail <= 1) save(onWent);
+            if (event.detail <= 1) save(() => onWent(missed));
           }}
         >
           I went

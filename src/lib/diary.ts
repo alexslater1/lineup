@@ -1,4 +1,3 @@
-import { readArtists } from "./gigEntry.ts";
 import type { Gig, Venue } from "./gigs.ts";
 import { matchKey } from "./names.ts";
 
@@ -12,7 +11,7 @@ export interface DiaryGig {
   rating: number | null; // 1 to 10
   setlistUrl: string | null;
   note?: string | null; // only loaded for the owner
-  artists: { id: number; name: string }[]; // headliner first
+  artists: { id: number; name: string; seen: boolean }[]; // headliner first
 }
 
 /** A past gig ready to save, without the parts that are kept as they are. */
@@ -22,7 +21,13 @@ export interface DiaryEntry {
   venue: string;
   city: string | null;
   title: string | null;
-  artists: string[]; // headliner first
+  artists: Act[]; // headliner first
+}
+
+/** An artist on the bill, and whether the owner saw them. */
+export interface Act {
+  name: string;
+  seen: boolean;
 }
 
 /** What the owner thought of a gig. Either part can be left out. */
@@ -44,10 +49,12 @@ export function diarySourceId(gigId: number): string {
 /**
  * A gig from the calendar, ready to save in the diary. It's only the night,
  * venue and artists, as Ticketmaster's details can't be kept after the date.
+ * `missed` has the IDs of artists the owner didn't see.
  */
 export function diaryEntry(
   { id, night, artists }: Gig,
   venue: Venue,
+  missed: number[],
 ): DiaryEntry {
   return {
     sourceId: diarySourceId(id),
@@ -55,7 +62,10 @@ export function diaryEntry(
     venue: venue.name,
     city: null,
     title: null,
-    artists: artists.map(({ name }) => name),
+    artists: artists.map(({ id, name }) => ({
+      name,
+      seen: !missed.includes(id),
+    })),
   };
 }
 
@@ -68,8 +78,23 @@ export function readDiaryForm(form: FormData, sourceId: string): DiaryEntry {
     venue: text("venue"),
     city: text("city") || null,
     title: text("title") || null,
-    artists: readArtists(form),
+    artists: readActs(form),
   };
+}
+
+/**
+ * The artists in the form, leaving out empty fields. Each "missed" field has
+ * the place on the bill of someone the owner didn't see, counting from 0.
+ */
+function readActs(form: FormData): Act[] {
+  const missed = new Set(form.getAll("missed").map(Number));
+  return form
+    .getAll("artist")
+    .map((name, place) => ({
+      name: String(name).trim(),
+      seen: !missed.has(place),
+    }))
+    .filter(({ name }) => name);
 }
 
 /** Reads the rating and note from the same form. */
@@ -112,14 +137,22 @@ export function groupByYear(gigs: DiaryGig[]): DiaryYear[] {
 
 /**
  * What to call a gig and who else to list under it: a festival's name with
- * everyone on the bill, or the headliner with the support.
+ * everyone on the bill, or the headliner with the support. Anyone the owner
+ * didn't see is listed apart, though a gig keeps its headliner's name.
  */
 export function billing({ title, venue, artists }: DiaryGig): {
   name: string;
   others: string[];
+  missed: string[];
 } {
-  const names = artists.map(({ name }) => name);
-  if (title) return { name: title, others: names };
-  const [headliner = venue, ...supports] = names;
-  return { name: headliner, others: supports };
+  const namesOf = (acts: Act[]) => acts.map(({ name }) => name);
+  const missed = namesOf(artists.filter(({ seen }) => !seen));
+  const others = (title ? artists : artists.slice(1)).filter(
+    ({ seen }) => seen,
+  );
+  return {
+    name: title ?? artists[0]?.name ?? venue,
+    others: namesOf(others),
+    missed,
+  };
 }

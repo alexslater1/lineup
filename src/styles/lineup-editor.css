@@ -32,18 +32,37 @@
   font-weight: 400;
 }
 
-.lineup-editor li p {
+.lineup-editor .about {
   grid-column: 1 / -1;
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 0 12px;
-  margin: 0;
   color: var(--ink-2);
   font-size: 13px;
 }
 
-.lineup-editor li p:empty {
+.lineup-editor .about:empty {
   display: none;
+}
+
+.lineup-editor .about label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  margin-left: auto;
+}
+
+.lineup-editor .about input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+}
+
+.lineup-editor .missed input[name="artist"] {
+  color: var(--ink-2);
+  text-decoration: line-through;
 }
 
 .lineup-editor .new {
