@@ -3,11 +3,11 @@ import {
   addDays,
   londonMoment,
   londonTime,
-  mondayOf,
+  monthName,
+  monthStarts,
   nightOf,
   shortDate,
   tonight,
-  weekText,
 } from "./dates.ts";
 
 describe("addDays", () => {
@@ -42,11 +42,15 @@ describe("londonTime", () => {
   });
 });
 
-describe("mondayOf", () => {
-  it("starts the week on Monday", () => {
-    expect(mondayOf("2027-03-01")).toBe("2027-03-01");
-    expect(mondayOf("2027-03-07")).toBe("2027-03-01");
-    expect(mondayOf("2027-01-02")).toBe("2026-12-28");
+describe("monthStarts", () => {
+  it("finds the first day given in each month", () => {
+    const days = ["2027-01-30", "2027-01-31", "2027-03-02", "2027-03-05"];
+    expect(monthStarts(days)).toEqual(["2027-01-30", "2027-03-02"]);
+  });
+
+  it("tells the same month in two years apart", () => {
+    const days = ["2027-01-30", "2028-01-02"];
+    expect(monthStarts(days)).toEqual(days);
   });
 });
 
@@ -63,11 +67,10 @@ describe("shortDate", () => {
   });
 });
 
-describe("weekText", () => {
-  it("only repeats the month and year when they change", () => {
-    expect(weekText("2027-03-01")).toBe("1 to 7 March 2027");
-    expect(weekText("2027-03-29")).toBe("29 March to 4 April 2027");
-    expect(weekText("2026-12-28")).toBe("28 December 2026 to 3 January 2027");
+describe("monthName", () => {
+  it("gives the year where a new one starts", () => {
+    expect(monthName("2027-12-05")).toBe("Dec");
+    expect(monthName("2028-01-05")).toBe("Jan 2028");
   });
 });
 

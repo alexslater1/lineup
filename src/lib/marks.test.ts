@@ -4,7 +4,6 @@ import {
   currentMarks,
   hasStatus,
   isCrossedOff,
-  isCurrent,
   isPending,
   type GigMark,
   type Mark,
@@ -125,22 +124,6 @@ describe("hasStatus", () => {
     expect(hasStatus(gig(1), "going", marks, going)).toBe(true);
     expect(hasStatus(gig(1), "interested", marks, going)).toBe(false);
     expect(hasStatus(gig(1), "going", marks, NONE)).toBe(false);
-  });
-});
-
-describe("isCurrent", () => {
-  const going = new Map<number, GigMark>([[1, "going"]]);
-  const interested = new Map<number, GigMark>([[1, "interested"]]);
-
-  it("keeps any gig until its night is over", () => {
-    expect(isCurrent(gig(), NONE, "2027-03-01")).toBe(true);
-    expect(isCurrent(gig(), interested, "2027-03-01")).toBe(true);
-  });
-
-  it("then keeps it only if it was marked going", () => {
-    expect(isCurrent(gig(), going, "2027-03-02")).toBe(true);
-    expect(isCurrent(gig(), interested, "2027-03-02")).toBe(false);
-    expect(isCurrent(gig(), NONE, "2027-03-02")).toBe(false);
   });
 });
 

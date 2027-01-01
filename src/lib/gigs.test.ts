@@ -42,17 +42,6 @@ function venue(id: string, name: string): Venue {
 }
 
 describe("gigsByVenue", () => {
-  it("keeps gigs on the first and last nights and none outside them", () => {
-    const nights = ["2027-02-28", "2027-03-01", "2027-03-07", "2027-03-08"];
-    const [row] = gigsByVenue(
-      [venue("foundry", "The Foundry")],
-      nights.map((night, id) => gig({ id, night })),
-      "2027-03-01",
-      "2027-03-07",
-    );
-    expect(row.gigs.map(({ id }) => id)).toEqual([1, 2]);
-  });
-
   it("orders venues by name, ignoring a The, and keeps empty ones", () => {
     const rows = gigsByVenue(
       [
@@ -61,8 +50,6 @@ describe("gigsByVenue", () => {
         venue("corn-hall", "Peckham Corn Hall"),
       ],
       [gig()],
-      "2027-03-01",
-      "2027-03-07",
     );
     expect(rows.map((row) => [row.venue.id, row.gigs.length])).toEqual([
       ["foundry", 1],
@@ -71,12 +58,10 @@ describe("gigsByVenue", () => {
     ]);
   });
 
-  it("leaves out a venue off the list in weeks it has no gig", () => {
+  it("leaves out a venue off the list unless it has a gig", () => {
     const old = { ...venue("foundry", "The Foundry"), listed: false };
-    const inWeek = (first: string, last: string) =>
-      gigsByVenue([old], [gig()], first, last);
-    expect(inWeek("2027-03-01", "2027-03-07")).toHaveLength(1);
-    expect(inWeek("2027-03-08", "2027-03-14")).toEqual([]);
+    expect(gigsByVenue([old], [gig()])).toHaveLength(1);
+    expect(gigsByVenue([old], [])).toEqual([]);
   });
 });
 

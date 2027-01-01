@@ -1,38 +1,29 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { GigDetails } from "../components/GigDetails.tsx";
 import { GigForm } from "../components/GigForm.tsx";
 import { LoadError } from "../components/LoadError.tsx";
+import { NightList } from "../components/NightList.tsx";
 import { PendingGigs } from "../components/PendingGigs.tsx";
 import { SidePanel } from "../components/SidePanel.tsx";
 import { StatusFilter } from "../components/StatusFilter.tsx";
 import { VenueLink } from "../components/VenueLink.tsx";
-import { WeekGrid } from "../components/WeekGrid.tsx";
-import { WeekList } from "../components/WeekList.tsx";
-import { useMedia } from "../components/useMedia.ts";
 import { saveChosenPage } from "../data/artistPages.ts";
 import { addToDiary, removeFromDiary } from "../data/diary.ts";
 import { useListings, type Listings } from "../data/useListings.ts";
 import { useMarks } from "../data/useMarks.ts";
-import {
-  addDays,
-  mondayOf,
-  tonight,
-  weekNights,
-  weekText,
-} from "../lib/dates.ts";
+import { monthName, monthStarts, tonight } from "../lib/dates.ts";
 import { BY_HAND, type GigEntry } from "../lib/gigEntry.ts";
 import {
   gigsByVenue,
   type ChosenPage,
   type Gig,
   type Venue,
-  type VenueWeek,
+  type VenueGigs,
 } from "../lib/gigs.ts";
 import {
   currentMarks,
   hasStatus,
   isCrossedOff,
-  isCurrent,
   isPending,
   type GigMark,
   type GigMarks,
@@ -40,11 +31,10 @@ import {
   type Marks,
   type Status,
 } from "../lib/marks.ts";
-import { addHash, gigHash, pendingHash, weekHash } from "../lib/route.ts";
+import { CALENDAR_HASH, gigHash } from "../lib/route.ts";
 import "../styles/calendar.css";
 
 interface CalendarProps {
-  week: string | null;
   gigId: number | null;
   /** Whether to open the list of pending gigs, if the owner is logged in. */
   pendingOpen: boolean;
@@ -57,12 +47,8 @@ interface CalendarProps {
   editable: boolean;
 }
 
-/**
- * One week of gigs, with one of them open if the address gives one. Opens on
- * this week if the address doesn't say which.
- */
+/** Every upcoming gig, with one of them open if the address gives one. */
 export function Calendar({
-  week,
   gigId,
   pendingOpen,
   adding,
@@ -85,22 +71,17 @@ export function Calendar({
   const gigMarks =
     savedGigMarks && new Map(savedGigMarks.map(({ id, mark }) => [id, mark]));
   const night = tonight();
-  const thisWeek = mondayOf(night);
-  // Past gigs are removed or wait in the pending list, so there's nothing
-  // before this week
-  const monday = week && week > thisWeek ? week : thisWeek;
-  const lastNight = listings?.gigs.at(-1)?.night ?? thisWeek;
   const pending =
     listings && gigMarks
       ? listings.gigs.filter((gig) => isPending(gig, gigMarks, night))
       : [];
   // Replaced, so Back doesn't open the panel again
-  const closePanel = () => window.location.replace(weekHash(monday));
+  const closePanel = () => window.location.replace(CALENDAR_HASH);
 
-  /** Shows a gig that was just saved, in its own week. */
-  async function showSaved(id: number, { night }: GigEntry) {
+  /** Opens a gig that was just saved. */
+  async function showSaved(id: number) {
     await loadListings();
-    window.location.replace(gigHash({ id, night }));
+    window.location.replace(gigHash(id));
   }
 
   async function choosePage(artistId: number, page: ChosenPage | null) {
@@ -134,23 +115,7 @@ export function Calendar({
 
   return (
     <>
-      <div className="week-head">
-        <h1>{weekText(monday)}</h1>
-        <nav aria-label="Week">
-          <WeekLink
-            label="Previous"
-            to={monday > thisWeek ? addDays(monday, -7) : null}
-          />
-          <WeekLink
-            label="This week"
-            to={monday > thisWeek ? thisWeek : null}
-          />
-          <WeekLink
-            label="Next"
-            to={addDays(monday, 7) <= lastNight ? addDays(monday, 7) : null}
-          />
-        </nav>
-      </div>
+      <h1>Coming up</h1>
       {failed && (
         <LoadError message="Couldn't load the gigs." onRetry={retry} />
       )}
@@ -170,9 +135,9 @@ export function Calendar({
         <>
           {editable && (
             <p className="owner-links">
-              <a href={addHash(monday)}>Add a gig</a>
+              <a href="#/add">Add a gig</a>
               {pending.length > 0 && (
-                <a href={pendingHash(monday)}>
+                <a href="#/pending">
                   {pending.length === 1
                     ? "1 past gig is waiting for the diary"
                     : `${pending.length} past gigs are waiting for the diary`}
@@ -180,12 +145,12 @@ export function Calendar({
               )}
             </p>
           )}
-          <Week
+          <Upcoming
             listings={listings}
             marks={marks}
             gigMarks={gigMarks}
-            monday={monday}
             tonight={night}
+            gigId={gigId}
             editable={editable}
           />
           {gigId !== null && (
@@ -230,15 +195,6 @@ export function Calendar({
         !gigMarksFailed && <p className="lede">Loading…</p>
       )}
     </>
-  );
-}
-
-/** A link to another week, greyed out when there isn't one to go to. */
-function WeekLink({ label, to }: { label: string; to: string | null }) {
-  return to ? (
-    <a href={weekHash(to)}>{label}</a>
-  ) : (
-    <a aria-disabled="true">{label}</a>
   );
 }
 
@@ -310,33 +266,41 @@ function OpenGig({
   );
 }
 
-interface WeekProps {
+interface UpcomingProps {
   listings: Listings;
   marks: Marks;
   gigMarks: GigMarks;
-  monday: string;
   tonight: string;
+  gigId: number | null;
   editable: boolean;
 }
 
-function Week({
+/** Every gig from tonight on, with buttons to jump to a month. */
+function Upcoming({
   listings,
   marks,
   gigMarks,
-  monday,
   tonight,
+  gigId,
   editable,
-}: WeekProps) {
+}: UpcomingProps) {
   const [status, setStatus] = useState<Status | null>(null);
   const [hideCrossedOff, setHideCrossedOff] = useState(false);
-  // Seven columns are too narrow to read below this
-  const narrow = useMedia("(max-width: 860px)");
-  const WeekView = narrow ? WeekList : WeekGrid;
+
+  useEffect(() => {
+    // Does nothing if the gig is already in view, as when it was just pressed
+    document
+      .getElementById(`gig-${gigId}`)
+      ?.scrollIntoView({ block: "nearest" });
+  }, [gigId]);
+
+  function goTo(night: string) {
+    document.getElementById(`night-${night}`)?.scrollIntoView();
+  }
+
   const rows = gigsByVenue(
     listings.venues,
-    listings.gigs.filter((gig) => isCurrent(gig, gigMarks, tonight)),
-    monday,
-    addDays(monday, 6),
+    listings.gigs.filter(({ night }) => night >= tonight),
   );
   const shown = rows
     .map(({ venue, gigs }) => ({
@@ -351,10 +315,9 @@ function Week({
   const quiet = rows.filter(({ gigs }) => gigs.length === 0);
   const collected = quiet.filter(({ venue }) => venue.collected);
   const linked = quiet.filter(({ venue }) => !venue.collected);
-  const nights = weekNights(monday).filter(
-    (night) =>
-      !status || shown.some(({ gigs }) => gigs.some((g) => g.night === night)),
-  );
+  const nights = [
+    ...new Set(shown.flatMap(({ gigs }) => gigs.map(({ night }) => night))),
+  ].sort();
   return (
     <>
       <div className="filters">
@@ -373,23 +336,32 @@ function Week({
         </label>
       </div>
       {shown.length > 0 ? (
-        <WeekView
-          nights={nights}
-          tonight={tonight}
-          rows={shown}
-          marks={marks}
-          gigMarks={gigMarks}
-        />
+        <>
+          <nav className="months" aria-label="Months">
+            {monthStarts(nights).map((night) => (
+              <button key={night} type="button" onClick={() => goTo(night)}>
+                {monthName(night)}
+              </button>
+            ))}
+          </nav>
+          <NightList
+            nights={nights}
+            tonight={tonight}
+            rows={shown}
+            marks={marks}
+            gigMarks={gigMarks}
+          />
+        </>
       ) : (
         <p className="lede">
           {quiet.length < rows.length
-            ? "Every gig this week is hidden by the choices above."
-            : "No gigs are listed for this week."}
+            ? "Every gig is hidden by the choices above."
+            : "No gigs are listed yet."}
         </p>
       )}
       {!status && collected.length > 0 && (
         <VenueLinks
-          title="Nothing found this week"
+          title="Nothing found"
           note="Some of these may have gigs that weren't found."
           venues={collected}
         />
@@ -408,10 +380,10 @@ function Week({
 interface VenueLinksProps {
   title: string;
   note: string;
-  venues: VenueWeek[];
+  venues: VenueGigs[];
 }
 
-/** Venues with nothing to show in the week, as links to their own pages. */
+/** Venues with nothing to show, as links to their own pages. */
 function VenueLinks({ title, note, venues }: VenueLinksProps) {
   return (
     <section className="quiet-venues">

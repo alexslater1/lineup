@@ -65,18 +65,6 @@ export function hasStatus(
   return gigMarks.get(id) === status;
 }
 
-/**
- * Whether a gig still belongs in the calendar. Once its night has passed, it
- * only does if it was marked going.
- */
-export function isCurrent(
-  { id, night }: Gig,
-  gigMarks: GigMarks,
-  tonight: string,
-): boolean {
-  return night >= tonight || gigMarks.get(id) === "going";
-}
-
 /** Whether a gig marked going has passed, so it's waiting for the diary. */
 export function isPending(
   { id, night }: Gig,

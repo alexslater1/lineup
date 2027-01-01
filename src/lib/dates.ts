@@ -35,15 +35,11 @@ export function londonMoment(day: string, time: string): string {
   return new Date(asUtc.getTime() - ahead).toISOString();
 }
 
-/** The Monday of the week `day` is in. */
-export function mondayOf(day: string): string {
-  const weekday = new Date(`${day}T00:00Z`).getUTCDay(); // Sunday is 0
-  return addDays(day, -((weekday + 6) % 7));
-}
-
-/** The seven nights of the week starting on `monday`. */
-export function weekNights(monday: string): string[] {
-  return [0, 1, 2, 3, 4, 5, 6].map((n) => addDays(monday, n));
+/** The first of these days in each month, given them in order. */
+export function monthStarts(days: string[]): string[] {
+  return days.filter(
+    (day, i) => i === 0 || day.slice(0, 7) !== days[i - 1].slice(0, 7),
+  );
 }
 
 /** Tonight in London. Until 6am, that's still the evening before. */
@@ -62,6 +58,10 @@ const LONG_WEEKDAY = new Intl.DateTimeFormat("en-GB", {
 });
 const DAY_AND_MONTH = new Intl.DateTimeFormat("en-GB", {
   day: "numeric",
+  month: "short",
+  timeZone: "UTC",
+});
+const MONTH = new Intl.DateTimeFormat("en-GB", {
   month: "short",
   timeZone: "UTC",
 });
@@ -86,13 +86,8 @@ export function weekdayName(day: string): string {
   return LONG_WEEKDAY.format(new Date(day));
 }
 
-/** Writes the week from 2027-03-01 as 1 to 7 March 2027. */
-export function weekText(monday: string): string {
-  const first = LONG_DATE.format(new Date(monday)).split(" ");
-  const last = LONG_DATE.format(new Date(addDays(monday, 6))).split(" ");
-  // The first date leaves out the month and year it shares with the last
-  while (first.length > 1 && first.at(-1) === last[first.length - 1]) {
-    first.pop();
-  }
-  return `${first.join(" ")} to ${last.join(" ")}`;
+/** Writes 2027-03-05 as Mar. Only January gives its year, as in Jan 2027. */
+export function monthName(day: string): string {
+  const name = MONTH.format(new Date(day));
+  return name === "Jan" ? `${name} ${day.slice(0, 4)}` : name;
 }

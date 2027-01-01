@@ -2,14 +2,7 @@ import { useEffect } from "react";
 import { TopBar } from "./components/TopBar.tsx";
 import { useHash } from "./components/useHash.ts";
 import { useOwner } from "./data/useOwner.ts";
-import {
-  isDiary,
-  parseAdding,
-  parseGig,
-  parsePastGig,
-  parsePending,
-  parseWeek,
-} from "./lib/route.ts";
+import { isDiary, parseGig, parsePastGig } from "./lib/route.ts";
 import { Calendar } from "./pages/Calendar.tsx";
 import { Diary } from "./pages/Diary.tsx";
 import { Login } from "./pages/Login.tsx";
@@ -47,10 +40,9 @@ export default function App() {
           <Calendar
             // Loads again after logging in or out, as the owner sees more gigs
             key={owner ? "owner" : "visitor"}
-            week={parseWeek(hash)}
             gigId={parseGig(hash)}
-            pendingOpen={parsePending(hash)}
-            adding={parseAdding(hash)}
+            pendingOpen={hash === "#/pending"}
+            adding={hash === "#/add"}
             editable={owner}
           />
         )}

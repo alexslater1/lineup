@@ -27,12 +27,13 @@ export function GigSummary({ gig, mark, crossedOff }: GigSummaryProps) {
   const time = gig.startsAt && londonTime(new Date(gig.startsAt)).time;
   return (
     <div
+      id={`gig-${gig.id}`}
       className={`gig-summary ${gig.status} ${crossedOff ? "crossed-off" : ""}`}
     >
       {mark && <span className={`mark ${mark}`}>{MARK_TEXT[mark]}</span>}
       {change && <span className="change">{change}</span>}
       {crossedOff && <span>Crossed off</span>}
-      <a className="open" href={gigHash(gig)}>
+      <a className="open" href={gigHash(gig.id)}>
         {headliner ?? gig.title}
       </a>
       {supports.length > 0 && (

@@ -16,9 +16,9 @@ function html(owner: boolean | null, hash = "") {
 }
 
 describe("App", () => {
-  it("shows the week to a visitor and lets them log in", () => {
+  it("shows the calendar to a visitor and lets them log in", () => {
     const page = html(false);
-    expect(page).toContain("This week");
+    expect(page).toContain("Coming up");
     expect(page).toContain("Log in");
     expect(page).not.toContain("Log out");
   });

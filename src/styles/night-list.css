@@ -1,11 +1,15 @@
-.week-list section + section {
+.night-list section {
+  scroll-margin-top: 54px; /* the month buttons */
+}
+
+.night-list section + section {
   margin-top: 24px;
 }
 
-.week-list h2 {
+.night-list h2 {
   position: sticky;
   z-index: 1;
-  top: 0;
+  top: 54px;
   margin: 0;
   padding: 8px 0;
   border-bottom: 1px solid var(--border);
@@ -15,29 +19,37 @@
   font-weight: 600;
 }
 
-.week-list h2[aria-current] {
+.night-list h2[aria-current] {
   color: var(--accent-text);
   box-shadow: inset 0 -2px var(--accent-text);
 }
 
-.week-list ul {
+.night-list ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  column-gap: 24px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.week-list li {
+.night-list li {
   padding: 12px 0;
   border-bottom: 1px solid var(--border);
   overflow-wrap: break-word;
 }
 
-.week-list .venue-link {
+/* Clear of the month buttons and date when it's scrolled to */
+.night-list .gig-summary {
+  scroll-margin: 130px 0 12px;
+}
+
+.night-list .venue-link {
   color: var(--ink-2);
   font-size: 13px;
   text-decoration: none;
 }
 
-.week-list .venue-link:hover {
+.night-list .venue-link:hover {
   text-decoration: underline;
 }

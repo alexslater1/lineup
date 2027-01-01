@@ -2,9 +2,9 @@
 
 What's on at the London venues I care about, in one calendar, so I can listen to who's playing and find artists I haven't heard of.
 
-The site is at [alexslater1.github.io/lineup](https://alexslater1.github.io/lineup/). It shows a week at a time, with a row for each venue and a column for each night. On a phone it's a list, night by night. It goes as far ahead as the listings do. A night runs until 6am, so a gig that starts at 00:30 is under the evening before. Venues with nothing found that week are listed below, with links to their own pages, and so are a few that the site can't collect gigs from.
+The site is at [alexslater1.github.io/lineup](https://alexslater1.github.io/lineup/). It's one long list, night by night from tonight, going as far ahead as the listings do. Buttons at the top jump to a month. A night runs until 6am, so a gig that starts at 00:30 is under the evening before. Venues with nothing found are listed below, with links to their own pages, and so are a few that the site can't collect gigs from.
 
-![A week of gigs with one open in a panel on the right, showing its date, venue, genre and price above its three artists, each with buttons to tick, cross or mark them as heard. Two more buttons mark the gig as interested or going](docs/open-gig.png)
+![A list of gigs by night with one open in a panel on the right, showing its date, venue, genre and price above its artists, each with buttons to tick, cross or mark them as heard. Two more buttons mark the gig as interested or going](docs/open-gig.png)
 
 Picking a gig opens it, with each artist's Spotify player or a link to search for them. Full songs need you to be logged in to Spotify in that browser, otherwise it plays short clips. Nothing loads from Spotify until you press Listen.
 
@@ -26,19 +26,19 @@ I tick the artists I like, cross off the ones that aren't for me, and mark the r
 
 - A cross lasts six months, then the artist goes back to not judged yet.
 - A gig is shaded once everyone playing is crossed off. It goes back to normal if someone new joins the bill or a cross runs out.
-- Above the week, "Not judged yet" shows only the gigs with someone I haven't marked. A box hides the shaded ones.
+- Above the list, "Not judged yet" shows only the gigs with someone I haven't marked. A box hides the shaded ones.
 
 ## Marking gigs
 
-I can also mark a gig as interested or going. The week shows which ones are marked, and they're never shaded or hidden because of crosses. When I'm logged in, I can also show only the interested ones or only the going ones. Venues and nights with nothing to show are left out.
+I can also mark a gig as interested or going. The list shows which ones are marked, and they're never shaded or hidden because of crosses. When I'm logged in, I can also show only the interested ones or only the going ones.
 
-These marks are private. The nightly job removes a gig once it has passed or is no longer listed, but the database keeps it if it's marked. Visitors can't see a kept gig or its line-up, as it being there would show that it's marked. An interested gig leaves the calendar once its night is over. One marked going is kept in a list of past gigs waiting for the diary, linked from the top of the week, until I say whether I went. A marked gig that disappears from its source before its night says that it's no longer listed.
+These marks are private. The nightly job removes a gig once it has passed or is no longer listed, but the database keeps it if it's marked. Visitors can't see a kept gig or its line-up, as it being there would show that it's marked. An interested gig leaves the calendar once its night is over. One marked going is kept in a list of past gigs waiting for the diary, linked from the top of the calendar, until I say whether I went. A marked gig that disappears from its source before its night says that it's no longer listed.
 
 If a listing is replaced by a new one, the gig keeps its mark. The job treats two listings as the same gig if they're at the same venue on the same night with an artist or the whole title in common, unless they start more than three hours apart, or four if only one of them gives the time doors open. If it can't tell, it keeps both.
 
 ## Adding gigs
 
-Some gigs aren't in any of these listings. When I'm logged in, "Add a gig" above the week takes a venue, date and artists, with the time, price and ticket link if they're known. Everyone can see these gigs. I can edit or delete them from the open gig, and the nightly job leaves them alone. If one of them lists the same gig later, only mine is shown.
+Some gigs aren't in any of these listings. When I'm logged in, "Add a gig" above the list takes a venue, date and artists, with the time, price and ticket link if they're known. Everyone can see these gigs. I can edit or delete them from the open gig, and the nightly job leaves them alone. If one of them lists the same gig later, only mine is shown.
 
 ## Diary
 

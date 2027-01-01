@@ -1,39 +1,37 @@
-.week-head {
+.months {
+  position: sticky;
+  z-index: 2;
+  top: 0;
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px 24px;
-  margin-bottom: 20px;
-}
-
-.week-head h1 {
-  margin: 0;
-}
-
-.week-head nav {
-  display: flex;
   gap: 8px;
+  height: 54px;
+  overflow-x: auto;
+  background: var(--page);
+  scrollbar-width: none;
 }
 
-.week-head nav a {
-  padding: 8px 14px;
+.months button {
+  flex: none;
+  height: 38px;
+  padding: 0 12px;
   border: 1px solid var(--border);
   border-radius: 8px;
   background: var(--surface);
   color: var(--ink);
-  text-decoration: none;
+  font: inherit;
+  cursor: pointer;
 }
 
-.week-head nav a:not([href]) {
-  opacity: 0.5;
+.months button:focus-visible {
+  outline-offset: -2px; /* the row would cut it off */
 }
 
 .owner-links {
   display: flex;
   flex-wrap: wrap;
   gap: 4px 20px;
-  margin: 0 0 12px;
+  margin: 8px 0 0;
 }
 
 .owner-links a {
@@ -45,7 +43,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 4px 24px;
-  margin-bottom: 12px;
+  margin: 12px 0;
 }
 
 .filters .toggle button {

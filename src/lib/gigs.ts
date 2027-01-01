@@ -51,26 +51,20 @@ export interface Gig {
   artists: Artist[]; // headliner first
 }
 
-export interface VenueWeek {
+export interface VenueGigs {
   venue: Venue;
   gigs: Gig[];
 }
 
 /**
- * Each venue's gigs from `first` to `last`, with the venues in name order. One
- * no longer listed is left out unless it has a gig then.
+ * Each venue's gigs, with the venues in name order. One no longer listed is
+ * left out unless it has a gig.
  */
-export function gigsByVenue(
-  venues: Venue[],
-  gigs: Gig[],
-  first: string,
-  last: string,
-): VenueWeek[] {
-  const shown = gigs.filter(({ night }) => night >= first && night <= last);
+export function gigsByVenue(venues: Venue[], gigs: Gig[]): VenueGigs[] {
   return venuesByName(venues)
     .map((venue) => ({
       venue,
-      gigs: shown.filter(({ venueId }) => venueId === venue.id),
+      gigs: gigs.filter(({ venueId }) => venueId === venue.id),
     }))
     .filter(({ venue, gigs }) => venue.listed || gigs.length > 0);
 }
